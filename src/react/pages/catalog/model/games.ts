@@ -8,7 +8,13 @@ export type Game = {
 };
 
 export const games: Game[] = [
-  { id: 'moon-garden', number: '01', translationKey: 'moonGarden', palette: 'violet' },
+  {
+    id: 'moon-garden',
+    number: '01',
+    translationKey: 'moonGarden',
+    palette: 'violet',
+    path: '/games/claw-machine',
+  },
   {
     id: 'golden-temple',
     number: '02',

@@ -18,11 +18,11 @@ import { PhaseName, phaseTransitions } from './transitions';
 
 export class EgyptSlotFlow extends PhaseManager<PhaseName, typeof phaseTransitions> {
   constructor(
-    canvas: HTMLCanvasElement,
+    container: HTMLElement,
     messages: GameMessages,
     onLoadingChange: (loading: boolean) => void = () => {},
   ) {
-    const scene = new MainScene(canvas, messages);
+    const scene = new MainScene(messages);
     const { application, assets, api, audio, autoPlayController, emitter, slotStore } =
       scene.context;
     const sceneController = new MainSceneController(application, scene);
@@ -38,7 +38,7 @@ export class EgyptSlotFlow extends PhaseManager<PhaseName, typeof phaseTransitio
       sceneController.showError(messages.insufficientBalance);
     });
     const phases = {
-      [PhaseName.init]: new InitPhase(application, canvas),
+      [PhaseName.init]: new InitPhase(application, container),
       [PhaseName.loading]: new LoadingPhase(
         application,
         assets,

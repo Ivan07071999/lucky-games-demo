@@ -1,51 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EgyptSlotFlow } from '../../../games/egypt-slot/src/fsm/EgyptSlotFlow';
-
-function LoadingSpinner({ label }: { label: string }) {
-  return (
-    <div
-      role="status"
-      aria-label={label}
-      className="fixed inset-0 z-10 flex items-center justify-center bg-[#1b1621]"
-    >
-      <div
-        aria-hidden="true"
-        className="h-12 w-12 animate-spin rounded-full border-[5px] border-[#302a34] border-t-[#17151a] motion-reduce:animate-none"
-      />
-    </div>
-  );
-}
-
-function GameError({
-  message,
-  retry,
-  onRetry,
-}: {
-  message: string;
-  retry: string;
-  onRetry: () => void;
-}) {
-  return (
-    <div
-      role="alert"
-      className="fixed inset-0 z-10 flex flex-col items-center justify-center gap-5 bg-[#1b1621] px-6 text-center text-[#f4dfaf]"
-    >
-      <p>{message}</p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="min-h-11 rounded-md border border-[#a9874a] px-6 py-2 text-[#f4dfaf] transition-colors hover:bg-[#a9874a]/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4dfaf]"
-      >
-        {retry}
-      </button>
-    </div>
-  );
-}
+import { GameLoadError } from '../../shared/ui/GameLoadError';
+import { GameLoadingSpinner } from '../../shared/ui/GameLoadingSpinner';
 
 export function EgyptSlotCanvas() {
   const { t } = useTranslation();
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasFatalError, setHasFatalError] = useState(false);
   const [restartCount, setRestartCount] = useState(0);
@@ -58,14 +19,14 @@ export function EgyptSlotCanvas() {
   const insufficientBalance = t('game.insufficientBalance');
 
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    const container = containerRef.current;
+    if (!container) return;
 
     let active = true;
     setHasFatalError(false);
     setIsLoading(true);
     const flow = new EgyptSlotFlow(
-      canvas,
+      container,
       {
         loading,
         loadError,
@@ -109,15 +70,15 @@ export function EgyptSlotCanvas() {
 
   return (
     <>
-      <canvas
+      <div
         key={restartCount}
-        ref={canvasRef}
+        ref={containerRef}
         role="img"
         aria-label={t('game.canvasLabel')}
-        className="fixed inset-0 block h-dvh w-dvw bg-[#1b1621]"
+        className="fixed inset-0 h-dvh w-dvw overflow-hidden bg-[#1b1621] [&>canvas]:block [&>canvas]:size-full"
       />
-      {isLoading && !hasFatalError && <LoadingSpinner label={loading} />}
-      {hasFatalError && <GameError message={loadError} retry={retry} onRetry={retryGame} />}
+      {isLoading && !hasFatalError && <GameLoadingSpinner label={loading} />}
+      {hasFatalError && <GameLoadError message={loadError} retry={retry} onRetry={retryGame} />}
     </>
   );
 }

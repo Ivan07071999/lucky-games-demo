@@ -16,10 +16,10 @@ export class MainScene extends Container {
   private components: MainSceneComponents | null = null;
   private theme: SceneTheme = 'base';
 
-  constructor(canvas: HTMLCanvasElement, messages: GameMessages) {
+  constructor(messages: GameMessages) {
     super();
     this.eventMode = 'static';
-    this.context = new GameContext(canvas, messages);
+    this.context = new GameContext(messages);
     this.actions = new MainSceneActions(this.context);
   }
 

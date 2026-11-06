@@ -6,10 +6,17 @@ import { useTheme } from './hooks/useTheme';
 import './i18n/i18n';
 import { CatalogPage } from '../pages/catalog';
 import { NotFoundPage } from '../pages/not-found/NotFoundPage';
+import { GameLoadingSpinner } from '../shared/ui/GameLoadingSpinner';
 
 const EgyptSlotPage = lazy(() =>
   import('../pages/egypt-slot/EgyptSlotPage').then(({ EgyptSlotPage }) => ({
     default: EgyptSlotPage,
+  })),
+);
+
+const ClawMachinePage = lazy(() =>
+  import('../pages/claw-machine/ClawMachinePage').then(({ ClawMachinePage }) => ({
+    default: ClawMachinePage,
   })),
 );
 
@@ -28,8 +35,16 @@ function App() {
       <Route
         path="/games/egypt-slot"
         element={
-          <Suspense fallback={null}>
+          <Suspense fallback={<GameLoadingSpinner label={activeI18n.t('game.loading')} />}>
             <EgyptSlotPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/games/claw-machine"
+        element={
+          <Suspense fallback={<GameLoadingSpinner label={activeI18n.t('game.loading')} />}>
+            <ClawMachinePage />
           </Suspense>
         }
       />

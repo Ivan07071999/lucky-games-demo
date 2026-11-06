@@ -18,7 +18,6 @@ export type GameMessages = {
 };
 
 export class GameContext {
-  readonly canvas: HTMLCanvasElement;
   readonly messages: GameMessages;
   readonly application = new ApplicationController();
   readonly assets = new AssetsController();
@@ -29,8 +28,7 @@ export class GameContext {
   readonly autoPlayController = new AutoPlayController(this.slotStore, this.emitter);
   readonly audio: AudioController;
 
-  constructor(canvas: HTMLCanvasElement, messages: GameMessages) {
-    this.canvas = canvas;
+  constructor(messages: GameMessages) {
     this.messages = messages;
     this.audio = new AudioController(this.assets, this.audioStore, this.emitter);
   }

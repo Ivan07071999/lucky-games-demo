@@ -10,11 +10,11 @@ export class ApplicationController {
     return this.application;
   }
 
-  async init(canvas: HTMLCanvasElement): Promise<Application | null> {
+  async init(container: HTMLElement): Promise<Application | null> {
     await Promise.resolve();
     if (this.cancelled) return null;
 
-    const application = await this.createApplication(canvas);
+    const application = await this.createApplication();
     if (this.cancelled) {
       application.destroy();
       return null;
@@ -26,6 +26,7 @@ export class ApplicationController {
       return null;
     }
 
+    container.appendChild(application.canvas);
     this.application = application;
     return application;
   }
@@ -39,16 +40,18 @@ export class ApplicationController {
     this.stats?.pixiHooks.release();
     this.statsUpdate = null;
     this.stats = null;
-    this.application?.destroy();
+    if (this.application) {
+      this.application.canvas.remove();
+      this.application.destroy();
+    }
     this.application = null;
   }
 
-  private async createApplication(canvas: HTMLCanvasElement): Promise<Application> {
+  private async createApplication(): Promise<Application> {
     const application = new Application();
 
     try {
       await application.init({
-        canvas,
         resizeTo: window,
         background: 0x1b1621,
         antialias: true,
