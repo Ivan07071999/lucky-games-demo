@@ -1,13 +1,8 @@
 import { Container, Graphics } from 'pixi.js';
-import type { ToyKind, ToyViewState } from '../../scene/clawSceneTypes';
+import type { ToyViewState } from '../../scene/clawSceneTypes';
 import type { ClawSceneLayout } from '../../scene/gameLayout';
 import { mapToyToDesign } from '../../scene/logicDomainMapping';
-
-const TOY_COLORS: Record<ToyKind, number> = {
-  sphere: 0xbf616a,
-  cube: 0xa3be8c,
-  star: 0xebcb8b,
-};
+import { TOY_COLORS } from './toyColors';
 
 export class ToysLayer extends Container {
   private readonly graphics = new Graphics();
@@ -41,16 +36,23 @@ export class ToysLayer extends Container {
 
       const local = mapToyToDesign(layout, toy);
       const color = TOY_COLORS[toy.kind];
+      const size = layout.geometry.objectScale;
 
       switch (toy.kind) {
         case 'sphere':
-          g.circle(local.x, local.y, 12).fill(color);
+          g.circle(local.x, local.y, 12 * size).fill(color);
           break;
         case 'cube':
-          g.roundRect(local.x - 11, local.y - 11, 22, 22, 4).fill(color);
+          g.roundRect(
+            local.x - 11 * size,
+            local.y - 11 * size,
+            22 * size,
+            22 * size,
+            4 * size,
+          ).fill(color);
           break;
         case 'star':
-          this.drawStar(g, local.x, local.y, 12, color);
+          this.drawStar(g, local.x, local.y, 12 * size, color);
           break;
         default:
           break;

@@ -13,6 +13,16 @@ function toy(id: string, x: number, y: number): Toy {
 }
 
 describe('pickupRules', () => {
+  it('can reach a toy from the initial position after descending', () => {
+    const claw = new ClawRig(gameplay);
+    claw.setZ(gameplay.grabDepthZ);
+    const field = new ToyField(gameplay);
+
+    expect(
+      resolvePickupTarget(claw, field.toysAvailableForPickup(), gameplay).toyId,
+    ).not.toBeNull();
+  });
+
   it('returns the same target for the same claw and toys', () => {
     const claw = new ClawRig(gameplay, { x: 120, y: 260, z: 0 });
     const toys = [toy('toy-a', 120, 260), toy('toy-b', 122, 262)];

@@ -44,7 +44,7 @@ export class MachineCabinet extends Container {
         0x15121c,
       );
 
-      g.roundRect(chuteBounds.x, chuteBounds.y, chuteBounds.width, chuteBounds.height, 8).fill(
+      g.roundRect(chuteBounds.x, chuteBounds.y, chuteBounds.width, chuteBounds.height, 4).fill(
         CHUTE,
       );
 
@@ -68,10 +68,23 @@ export class MachineCabinet extends Container {
       alpha: 0.14,
     });
 
-    g.roundRect(chuteBounds.x, chuteBounds.y, chuteBounds.width, chuteBounds.height, 8).stroke({
+    g.roundRect(chuteBounds.x, chuteBounds.y, chuteBounds.width, chuteBounds.height, 4).stroke({
       width: 2,
       color: TRIM,
       alpha: 0.9,
     });
+
+    const wallRise = 28 * geometry.objectScale;
+    const wallX = chuteBounds.x + chuteBounds.width;
+    const wallY = chuteBounds.y - wallRise;
+    g.roundRect(
+      wallX,
+      wallY,
+      10 * geometry.objectScale,
+      chuteBounds.height + wallRise,
+      2 * geometry.objectScale,
+    )
+      .fill(BODY_DARK)
+      .stroke({ width: 1.5, color: TRIM });
   }
 }

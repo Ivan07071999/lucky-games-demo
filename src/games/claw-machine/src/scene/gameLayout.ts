@@ -33,23 +33,17 @@ export function computeClawSceneLayout(input: ClawSceneLayoutInput): ClawSceneLa
   const { viewportWidth, viewportHeight } = input;
   const padding = geometry.minViewportPadding;
 
-  const hudHeight = geometry.hudBandHeight + padding;
-  const machineStackHeight = geometry.machine.y + geometry.machine.height;
+  const availableWidth = Math.max(1, viewportWidth - padding * 2);
+  const availableHeight = Math.max(1, viewportHeight - geometry.hudBandHeight - padding * 2);
   const contentHeight = Math.max(
-    machineStackHeight,
+    geometry.machine.y + geometry.machine.height,
     geometry.designHeight - geometry.hudBandHeight,
   );
-
-  const availableWidth = Math.max(1, viewportWidth - padding * 2);
-  const availableHeight = Math.max(1, viewportHeight - hudHeight - padding);
-
   const scale = Math.min(availableWidth / geometry.designWidth, availableHeight / contentHeight);
-
-  const scaledWidth = geometry.designWidth * scale;
   const scaledContentHeight = contentHeight * scale;
 
   const rootOffset = new Point(
-    (viewportWidth - scaledWidth) / 2,
+    viewportWidth / 2 - (geometry.machine.x + geometry.machine.width / 2) * scale,
     padding + Math.max(0, (availableHeight - scaledContentHeight) / 2),
   );
 

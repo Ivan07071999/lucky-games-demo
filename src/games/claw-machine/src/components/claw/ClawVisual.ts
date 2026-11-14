@@ -10,7 +10,7 @@ const GRIP = 0xebcb8b;
 export class ClawVisual extends Container {
   private readonly graphics = new Graphics();
   private layout: ClawSceneLayout | null = null;
-  private state: ClawViewState = { x: 240, y: 180, z: 220, open: true };
+  private state: ClawViewState = { x: 240, y: 240, z: 220, open: true };
 
   constructor() {
     super();
@@ -36,27 +36,30 @@ export class ClawVisual extends Container {
 
     const head = mapClawToDesign(layout, this.state);
     const railLocalY = layout.geometry.railY;
+    const size = layout.geometry.objectScale;
     const headX = head.x;
     const headY = head.y;
 
     g.moveTo(headX, railLocalY)
-      .lineTo(headX, headY - 14)
-      .stroke({ width: 2, color: CABLE });
+      .lineTo(headX, headY - 14 * size)
+      .stroke({ width: 2 * size, color: CABLE });
 
-    g.circle(headX, headY - 8, 7).fill(METAL);
+    g.circle(headX, headY - 8 * size, 7 * size).fill(METAL);
 
-    const spread = this.state.open ? 14 : 5;
-    const prongLength = 18;
+    const spread = (this.state.open ? 14 : 5) * size;
+    const prongLength = 18 * size;
 
     for (const side of [-1, 1] as const) {
       const tipX = headX + side * spread;
       const tipY = headY + prongLength;
-      g.moveTo(headX, headY).lineTo(tipX, tipY).stroke({ width: 3, color: GRIP });
-      g.circle(tipX, tipY, 3).fill(GRIP);
+      g.moveTo(headX, headY)
+        .lineTo(tipX, tipY)
+        .stroke({ width: 3 * size, color: GRIP });
+      g.circle(tipX, tipY, 3 * size).fill(GRIP);
     }
 
-    g.moveTo(headX - 6, headY + 2)
-      .lineTo(headX + 6, headY + 2)
-      .stroke({ width: 2, color: METAL });
+    g.moveTo(headX - 6 * size, headY + 2 * size)
+      .lineTo(headX + 6 * size, headY + 2 * size)
+      .stroke({ width: 2 * size, color: METAL });
   }
 }

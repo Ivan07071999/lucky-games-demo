@@ -26,7 +26,10 @@ export interface ClawMachineGameplayConfig {
 /** Длительности фаз и скорость — только для показа; не меняют исход захвата. */
 export interface ClawMachinePresentationConfig {
   readonly clawMoveSpeedUnitsPerSecond: number;
+  readonly clawAccelerationUnitsPerSecondSquared: number;
+  readonly clawBrakeUnitsPerSecondSquared: number;
   readonly clawDescendSpeedUnitsPerSecond: number;
+  readonly prizeDropDurationMs: number;
   readonly phaseDurationsMs: {
     readonly descending: number;
     readonly grabbing: number;
@@ -61,6 +64,21 @@ export interface ClawMachineConfig {
 const PLAY_WIDTH = 480;
 const PLAY_HEIGHT = 360;
 const MARGIN = 24;
+const TOY_KINDS: readonly ToyKind[] = ['sphere', 'cube', 'star'];
+
+function createToyPile(): ToySpawnDefinition[] {
+  const rows = [PLAY_HEIGHT - 92, PLAY_HEIGHT - 58, PLAY_HEIGHT - 24];
+  const firstX = PLAY_WIDTH / 5 + 26;
+
+  return rows.flatMap((y, row) =>
+    Array.from({ length: 10 }, (_, column) => ({
+      id: `toy-${row + 1}-${column + 1}`,
+      kind: TOY_KINDS[(row + column) % TOY_KINDS.length],
+      x: firstX + column * 35 + (row % 2) * 16,
+      y,
+    })),
+  );
+}
 
 export const CLAW_MACHINE_CONFIG: ClawMachineConfig = {
   gameplay: {
@@ -71,11 +89,11 @@ export const CLAW_MACHINE_CONFIG: ClawMachineConfig = {
       width: PLAY_WIDTH - MARGIN * 2,
       height: PLAY_HEIGHT - MARGIN * 2,
     },
-    clawHome: { x: PLAY_WIDTH / 2, y: MARGIN + 8 },
+    clawHome: { x: PLAY_WIDTH / 2, y: PLAY_HEIGHT * (2 / 3) },
     chute: {
-      x: PLAY_WIDTH / 2 - 40,
+      x: 0,
       y: PLAY_HEIGHT - 56,
-      width: 80,
+      width: PLAY_WIDTH / 5,
       height: 48,
     },
     grabDepthZ: 0,
@@ -85,17 +103,14 @@ export const CLAW_MACHINE_CONFIG: ClawMachineConfig = {
       radius: 28,
     },
     toyFootprintRadius: 22,
-    initialToys: [
-      { id: 'toy-a', kind: 'sphere', x: 120, y: 260 },
-      { id: 'toy-b', kind: 'cube', x: 240, y: 280 },
-      { id: 'toy-c', kind: 'star', x: 360, y: 250 },
-      { id: 'toy-d', kind: 'sphere', x: 180, y: 220 },
-      { id: 'toy-e', kind: 'cube', x: 300, y: 230 },
-    ],
+    initialToys: createToyPile(),
   },
   presentation: {
     clawMoveSpeedUnitsPerSecond: 180,
+    clawAccelerationUnitsPerSecondSquared: 2400,
+    clawBrakeUnitsPerSecondSquared: 3600,
     clawDescendSpeedUnitsPerSecond: 140,
+    prizeDropDurationMs: 750,
     phaseDurationsMs: {
       descending: 900,
       grabbing: 350,

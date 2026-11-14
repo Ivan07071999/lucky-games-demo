@@ -10,6 +10,7 @@ export const DEFAULT_LOGIC_DOMAIN: LogicDomainSize = {
 
 export const CLAW_Z_HOME = 220;
 export const CLAW_Z_GRAB = 0;
+const MACHINE_WIDTH = 200;
 
 export type ClawSceneGeometry = {
   designWidth: number;
@@ -28,6 +29,7 @@ export type ClawSceneGeometry = {
     height: number;
   };
   railY: number;
+  objectScale: number;
   chute: {
     x: number;
     y: number;
@@ -46,29 +48,37 @@ export function createClawSceneGeometry(
   const aspect = logicDomain.width / logicDomain.height;
   const playHeight = 268;
   const playWidth = Math.round(playHeight * aspect);
+  const machineScale = MACHINE_WIDTH / (playWidth + 40);
+  const machineX = 48;
+  const machineY = 56;
+  const playAreaX = machineX + 20 * machineScale;
+  const playAreaY = machineY + 52 * machineScale;
+  const scaledPlayWidth = playWidth * machineScale;
+  const chuteSize = scaledPlayWidth / 5;
 
   return {
     designWidth: 400,
     designHeight: 600,
     logicDomain: { ...logicDomain },
     machine: {
-      x: 48,
-      y: 56,
-      width: playWidth + 40,
-      height: 388,
+      x: machineX,
+      y: machineY,
+      width: MACHINE_WIDTH,
+      height: 388 * machineScale,
     },
     playArea: {
-      x: 68,
-      y: 108,
-      width: playWidth,
-      height: playHeight,
+      x: playAreaX,
+      y: playAreaY,
+      width: scaledPlayWidth,
+      height: playHeight * machineScale,
     },
-    railY: 96,
+    railY: machineY + 40 * machineScale,
+    objectScale: machineScale,
     chute: {
-      x: 68 + Math.floor((playWidth - 152) / 2),
-      y: 352,
-      width: 152,
-      height: 56,
+      x: playAreaX,
+      y: machineY + 296 * machineScale,
+      width: chuteSize,
+      height: chuteSize,
     },
     clawHomeZ: CLAW_Z_HOME,
     clawMaxZ: CLAW_Z_HOME,

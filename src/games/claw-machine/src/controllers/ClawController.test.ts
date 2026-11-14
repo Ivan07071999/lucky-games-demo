@@ -1,0 +1,42 @@
+import type { Application } from 'pixi.js';
+import { describe, expect, it } from 'vitest';
+import type { MainScene } from '../scene/MainScene';
+import { ClawController } from './ClawController';
+
+describe('ClawController', () => {
+  it('accelerates while a direction is held and slows after release', () => {
+    const callbacks = new Set<(ticker: { deltaMS: number }) => void>();
+    const application = {
+      ticker: {
+        add: (callback: (ticker: { deltaMS: number }) => void) => callbacks.add(callback),
+        remove: (callback: (ticker: { deltaMS: number }) => void) => callbacks.delete(callback),
+      },
+    } as unknown as Application;
+    const scene = {
+      updateClaw: () => undefined,
+      updateToys: () => undefined,
+    } as unknown as MainScene;
+    const controller = new ClawController(application, scene, () => true);
+    const tick = (): void => {
+      for (const callback of [...callbacks]) callback({ deltaMS: 16 });
+    };
+
+    controller.start();
+    const start = controller.rig.snapshot().position.x;
+    controller.setDirection({ x: 1, y: 0 });
+    tick();
+    const first = controller.rig.snapshot().position.x;
+    tick();
+    const second = controller.rig.snapshot().position.x;
+    expect(second - first).toBeGreaterThan(first - start);
+
+    controller.setDirection({ x: 0, y: 0 });
+    tick();
+    const third = controller.rig.snapshot().position.x;
+    expect(third).toBeGreaterThan(second);
+    expect(third - second).toBeLessThan(second - first);
+
+    controller.stop();
+    expect(callbacks.size).toBe(0);
+  });
+});

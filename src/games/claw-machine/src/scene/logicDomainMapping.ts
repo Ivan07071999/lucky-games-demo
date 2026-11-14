@@ -7,8 +7,12 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-function playAreaHomeY(layout: ClawSceneLayout): number {
-  return layout.playAreaBounds.y + 16;
+function playAreaHomeY(layout: ClawSceneLayout, logicalY: number): number {
+  const play = layout.playAreaBounds;
+  const padding = 8 * layout.geometry.objectScale;
+  const depth = clamp(logicalY / layout.geometry.logicDomain.height, 0, 1);
+
+  return play.y + padding + (play.height - padding * 2) * depth ** 6;
 }
 
 /** Смещение «головки» клешни относительно точки игрушки в захвате (экранный Y). */
@@ -34,7 +38,7 @@ export function mapLogicFloorToDesign(
  */
 export function mapLogicZToDesignY(layout: ClawSceneLayout, logicalY: number, z: number): number {
   const grabAnchorY = mapLogicFloorToDesign(layout, 0, logicalY).y + CLAW_HEAD_GRAB_OFFSET_Y;
-  const homeY = playAreaHomeY(layout);
+  const homeY = playAreaHomeY(layout, logicalY);
 
   const maxZ = layout.geometry.clawMaxZ;
   const t = clamp(z, CLAW_Z_GRAB, maxZ) / maxZ;

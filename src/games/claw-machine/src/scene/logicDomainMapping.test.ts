@@ -77,4 +77,15 @@ describe('logicDomainMapping', () => {
       expect(homeY).toBeLessThan(grabY);
     }
   });
+
+  it('в поднятом положении свободно ходит по глубине, оставаясь внутри автомата', () => {
+    const near = mapClawToDesign(layout, { x: 240, y: 40, z: 220, open: true });
+    const far = mapClawToDesign(layout, { x: 240, y: 320, z: 220, open: true });
+    const initial = mapClawToDesign(layout, { x: 240, y: 240, z: 220, open: true });
+
+    expect(far.y - near.y).toBeGreaterThan(play.height * 0.35);
+    expect(initial.y - play.y).toBeLessThan(20);
+    expect(near.y).toBeGreaterThan(play.y);
+    expect(far.y).toBeLessThan(play.y + play.height);
+  });
 });

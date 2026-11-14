@@ -2,6 +2,7 @@ import { Container } from 'pixi.js';
 import { ClawHud } from '../components/hud/ClawHud';
 import { ClawVisual } from '../components/claw/ClawVisual';
 import { MachineCabinet } from '../components/machine/MachineCabinet';
+import { PrizeOutput } from '../components/machine/PrizeOutput';
 import { RoomBackground } from '../components/room/RoomBackground';
 import { ToysLayer } from '../components/toys/ToysLayer';
 import {
@@ -32,6 +33,7 @@ export class MainScene extends Container {
   private readonly toys = new ToysLayer();
   private readonly claw = new ClawVisual();
   private readonly machineFront = new MachineCabinet('front');
+  private readonly prizeOutput = new PrizeOutput();
   private readonly hud = new ClawHud();
 
   private layout: ClawSceneLayout | null = null;
@@ -42,11 +44,17 @@ export class MainScene extends Container {
     this.eventMode = 'passive';
     this.geometry = createClawSceneGeometry(options?.logicDomain ?? DEFAULT_LOGIC_DOMAIN);
 
-    this.world.addChild(this.machineBack, this.toys, this.claw, this.machineFront);
+    this.world.addChild(
+      this.machineBack,
+      this.toys,
+      this.claw,
+      this.machineFront,
+      this.prizeOutput,
+    );
     this.addChild(this.room, this.world, this.hud);
 
     this.resize(DEFAULT_VIEWPORT.width, DEFAULT_VIEWPORT.height);
-    this.updateClaw({ x: 240, y: 180, z: 220, open: true });
+    this.updateClaw({ x: 240, y: 240, z: 220, open: true });
     this.updateToys(DEFAULT_TOY_SAMPLES);
     this.updateHud({
       score: 0,
@@ -59,6 +67,9 @@ export class MainScene extends Container {
 
   resize(viewportWidth: number, viewportHeight: number): void {
     if (this.destroyedScene) return;
+
+    this.position.set(viewportWidth / 2, viewportHeight / 2);
+    this.pivot.set(viewportWidth / 2, viewportHeight / 2);
 
     this.layout = computeClawSceneLayout({
       viewportWidth,
@@ -74,6 +85,7 @@ export class MainScene extends Container {
 
     this.machineBack.redraw(layout);
     this.machineFront.redraw(layout);
+    this.prizeOutput.setLayout(layout);
     this.toys.setLayout(layout);
     this.claw.setLayout(layout);
     this.hud.applyLayout(layout);
@@ -81,6 +93,18 @@ export class MainScene extends Container {
 
   setHudActionHandlers(handlers: ClawHudActionHandlers): void {
     this.hud.setActionHandlers(handlers);
+  }
+
+  showPrize(kind: ToyViewState['kind']): void {
+    this.prizeOutput.show(kind);
+  }
+
+  setPrizeProgress(progress: number): void {
+    this.prizeOutput.setProgress(progress);
+  }
+
+  hidePrize(): void {
+    this.prizeOutput.hide();
   }
 
   updateClaw(state: ClawViewState): void {
