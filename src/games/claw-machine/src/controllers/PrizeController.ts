@@ -1,13 +1,12 @@
 import type { Application } from 'pixi.js';
 import { CLAW_MACHINE_CONFIG } from '../config';
-import type { ToyKind } from '../scene/clawSceneTypes';
-import type { MainScene } from '../scene/MainScene';
+import type { ClawSceneView, ToyKind } from '../scene/clawSceneTypes';
 
 export class PrizeController {
   private readonly application: Application;
-  private readonly scene: MainScene;
+  private readonly scene: ClawSceneView;
 
-  constructor(application: Application, scene: MainScene) {
+  constructor(application: Application, scene: ClawSceneView) {
     this.application = application;
     this.scene = scene;
   }

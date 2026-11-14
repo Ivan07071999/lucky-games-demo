@@ -1,143 +1,63 @@
-import { Container } from 'pixi.js';
-import { ClawHud } from '../components/hud/ClawHud';
-import { ClawVisual } from '../components/claw/ClawVisual';
-import { MachineCabinet } from '../components/machine/MachineCabinet';
-import { PrizeOutput } from '../components/machine/PrizeOutput';
-import { RoomBackground } from '../components/room/RoomBackground';
-import { ToysLayer } from '../components/toys/ToysLayer';
-import {
-  createClawSceneGeometry,
-  DEFAULT_LOGIC_DOMAIN,
-  type LogicDomainSize,
-} from './clawSceneGeometry';
-import {
-  DEFAULT_TOY_SAMPLES,
-  type ClawHudActionHandlers,
-  type ClawHudViewState,
-  type ClawViewState,
-  type ToyViewState,
-} from './clawSceneTypes';
-import { computeClawSceneLayout, type ClawSceneLayout } from './gameLayout';
+import { Container, Sprite, type Texture } from 'pixi.js';
+import { Claw, type ClawTextures } from '../components/claw';
 
-const DEFAULT_VIEWPORT = { width: 390, height: 844 };
-
-export type MainSceneOptions = {
-  logicDomain?: LogicDomainSize;
-};
+// Размер видимой части claw_machine.png без прозрачных полей.
+const MACHINE_ART_WIDTH = 737;
+const MACHINE_ART_HEIGHT = 1356;
+const MACHINE_MARGIN = 16;
+const MACHINE_SCALE = 0.85;
+const MACHINE_VERTICAL_OFFSET = 0.08;
+const GLASS_CHAMBER_SCALE = 0.2;
+const GLASS_CHAMBER_X = 205;
+const GLASS_CHAMBER_Y = 55;
+const GLASS_CHAMBER_ANGLE = -2;
+const CLAW_X = 0;
+const CLAW_Y = -290;
 
 export class MainScene extends Container {
-  private readonly geometry;
-  private readonly world = new Container();
-  private readonly room = new RoomBackground();
-  private readonly machineBack = new MachineCabinet('back');
-  private readonly toys = new ToysLayer();
-  private readonly claw = new ClawVisual();
-  private readonly machineFront = new MachineCabinet('front');
-  private readonly prizeOutput = new PrizeOutput();
-  private readonly hud = new ClawHud();
+  private readonly background: Sprite;
+  private readonly cabinet = new Container();
 
-  private layout: ClawSceneLayout | null = null;
-  private destroyedScene = false;
-
-  constructor(options?: MainSceneOptions) {
+  constructor(
+    backgroundTexture: Texture,
+    machineTexture: Texture,
+    glassChamberTexture: Texture,
+    clawTextures: ClawTextures,
+  ) {
     super();
-    this.eventMode = 'passive';
-    this.geometry = createClawSceneGeometry(options?.logicDomain ?? DEFAULT_LOGIC_DOMAIN);
+    this.background = new Sprite(backgroundTexture);
+    this.background.anchor.set(0.5);
 
-    this.world.addChild(
-      this.machineBack,
-      this.toys,
-      this.claw,
-      this.machineFront,
-      this.prizeOutput,
+    const machine = new Sprite(machineTexture);
+    machine.anchor.set(0.5);
+
+    const glassChamber = new Sprite(glassChamberTexture);
+    glassChamber.anchor.set(0.5);
+    glassChamber.scale.set(GLASS_CHAMBER_SCALE);
+    glassChamber.position.set(GLASS_CHAMBER_X, GLASS_CHAMBER_Y);
+    glassChamber.angle = GLASS_CHAMBER_ANGLE;
+
+    const claw = new Claw(clawTextures);
+    claw.position.set(CLAW_X, CLAW_Y);
+
+    this.cabinet.addChild(machine, claw, glassChamber);
+    this.addChild(this.background, this.cabinet);
+  }
+
+  resize(width: number, height: number): void {
+    const scale = Math.max(
+      width / this.background.texture.width,
+      height / this.background.texture.height,
     );
-    this.addChild(this.room, this.world, this.hud);
+    this.background.scale.set(scale);
+    this.background.position.set(width / 2, height / 2);
 
-    this.resize(DEFAULT_VIEWPORT.width, DEFAULT_VIEWPORT.height);
-    this.updateClaw({ x: 240, y: 240, z: 220, open: true });
-    this.updateToys(DEFAULT_TOY_SAMPLES);
-    this.updateHud({
-      score: 0,
-      resultText: 'Готово к игре',
-      dropEnabled: true,
-      directionsEnabled: true,
-      activeDirection: null,
-    });
-  }
-
-  resize(viewportWidth: number, viewportHeight: number): void {
-    if (this.destroyedScene) return;
-
-    this.position.set(viewportWidth / 2, viewportHeight / 2);
-    this.pivot.set(viewportWidth / 2, viewportHeight / 2);
-
-    this.layout = computeClawSceneLayout({
-      viewportWidth,
-      viewportHeight,
-      geometry: this.geometry,
-    });
-    const layout = this.layout;
-
-    this.room.applyLayout(layout);
-
-    this.world.position.copyFrom(layout.rootOffset);
-    this.world.scale.set(layout.scale);
-
-    this.machineBack.redraw(layout);
-    this.machineFront.redraw(layout);
-    this.prizeOutput.setLayout(layout);
-    this.toys.setLayout(layout);
-    this.claw.setLayout(layout);
-    this.hud.applyLayout(layout);
-  }
-
-  setHudActionHandlers(handlers: ClawHudActionHandlers): void {
-    this.hud.setActionHandlers(handlers);
-  }
-
-  showPrize(kind: ToyViewState['kind']): void {
-    this.prizeOutput.show(kind);
-  }
-
-  setPrizeProgress(progress: number): void {
-    this.prizeOutput.setProgress(progress);
-  }
-
-  hidePrize(): void {
-    this.prizeOutput.hide();
-  }
-
-  updateClaw(state: ClawViewState): void {
-    if (this.destroyedScene) return;
-    this.claw.updateView(state);
-  }
-
-  updateToys(toys: readonly ToyViewState[]): void {
-    if (this.destroyedScene) return;
-    this.toys.updateToys(toys);
-  }
-
-  updateHud(state: ClawHudViewState): void {
-    if (this.destroyedScene) return;
-    this.hud.updateHud(state);
-  }
-
-  getLayout(): ClawSceneLayout | null {
-    return this.layout;
-  }
-
-  override destroy(options?: Parameters<Container['destroy']>[0]): void {
-    if (this.destroyedScene) return;
-    this.destroyedScene = true;
-    super.destroy(options ?? { children: true });
+    const machineScale =
+      Math.min(
+        Math.max(1, width - MACHINE_MARGIN * 2) / MACHINE_ART_WIDTH,
+        Math.max(1, height - MACHINE_MARGIN * 2) / MACHINE_ART_HEIGHT,
+      ) * MACHINE_SCALE;
+    this.cabinet.scale.set(machineScale);
+    this.cabinet.position.set(width / 2, height * (0.5 + MACHINE_VERTICAL_OFFSET));
   }
 }
-
-export type {
-  ClawHudActionHandlers,
-  ClawHudViewState,
-  ClawViewState,
-  ToyViewState,
-} from './clawSceneTypes';
-export type { ClawSceneLayout } from './gameLayout';
-export type { LogicDomainSize } from './clawSceneGeometry';

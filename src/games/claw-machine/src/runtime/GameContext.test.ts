@@ -4,8 +4,8 @@ import type {
   ClawHudActionHandlers,
   ClawHudViewState,
   ClawViewState,
-  MainScene,
-} from '../scene/MainScene';
+  ClawSceneView,
+} from '../scene/clawSceneTypes';
 import { GameContext } from './GameContext';
 
 describe('GameContext', () => {
@@ -31,7 +31,7 @@ describe('GameContext', () => {
       updateHud: (value: ClawHudViewState) => {
         hud = value;
       },
-    } as unknown as MainScene;
+    } as unknown as ClawSceneView;
 
     const game = new GameContext(application, scene);
     game.start();

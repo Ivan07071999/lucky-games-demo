@@ -1,13 +1,12 @@
 export {
   CLAW_MACHINE_CONFIG,
-  type ClawGraphicsPalette,
   type ClawMachineConfig,
   type ClawMachineGameplayConfig,
   type ClawMachinePresentationConfig,
   type ToyKind,
   type ToySpawnDefinition,
 } from './gameConfig';
-export { clampToPlayArea, logicalPointToScene, type LogicalToSceneMapping } from './coordinates';
+export { clampToPlayArea } from './coordinates';
 export {
   clamp,
   circlesOverlap,

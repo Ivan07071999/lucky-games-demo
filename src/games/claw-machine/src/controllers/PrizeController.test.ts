@@ -1,7 +1,7 @@
 import type { Application } from 'pixi.js';
 import { describe, expect, it, vi } from 'vitest';
 import { CLAW_MACHINE_CONFIG } from '../config';
-import type { MainScene } from '../scene/MainScene';
+import type { ClawSceneView } from '../scene/clawSceneTypes';
 import { PrizeController } from './PrizeController';
 
 describe('PrizeController', () => {
@@ -17,7 +17,7 @@ describe('PrizeController', () => {
       showPrize: vi.fn(),
       setPrizeProgress: vi.fn(),
       hidePrize: vi.fn(),
-    } as unknown as MainScene;
+    } as unknown as ClawSceneView;
     const controller = new PrizeController(application, scene);
 
     const delivery = controller.present('star', new AbortController().signal);

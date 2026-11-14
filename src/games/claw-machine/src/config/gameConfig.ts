@@ -42,23 +42,9 @@ export interface ClawMachinePresentationConfig {
   readonly shortenedAnimationFactor: number;
 }
 
-/** Палитра и параметры линий для Graphics-компонентов (без ассетов). */
-export interface ClawGraphicsPalette {
-  readonly roomBackground: number;
-  readonly machineBody: number;
-  readonly machineGlass: number;
-  readonly clawMetal: number;
-  readonly rope: number;
-  readonly toyColors: Record<ToyKind, number>;
-  readonly hudPrimary: number;
-  readonly hudText: number;
-  readonly lineWidth: number;
-}
-
 export interface ClawMachineConfig {
   readonly gameplay: ClawMachineGameplayConfig;
   readonly presentation: ClawMachinePresentationConfig;
-  readonly graphics: ClawGraphicsPalette;
 }
 
 const PLAY_WIDTH = 480;
@@ -121,20 +107,5 @@ export const CLAW_MACHINE_CONFIG: ClawMachineConfig = {
       returning: 600,
     },
     shortenedAnimationFactor: 0.55,
-  },
-  graphics: {
-    roomBackground: 0x1b1621,
-    machineBody: 0x3d2f4a,
-    machineGlass: 0x88c0d0,
-    clawMetal: 0xc0c5ce,
-    rope: 0x9aa0a6,
-    toyColors: {
-      sphere: 0xe07a5f,
-      cube: 0x81b29a,
-      star: 0xf2cc8f,
-    },
-    hudPrimary: 0xf4f1de,
-    hudText: 0xffffff,
-    lineWidth: 2,
   },
 };

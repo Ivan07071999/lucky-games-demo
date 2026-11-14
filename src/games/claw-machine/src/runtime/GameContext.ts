@@ -5,7 +5,7 @@ import { PrizeController } from '../controllers/PrizeController';
 import { GameEmitter, type ClawGameEvents } from '../events';
 import { ClawPhaseName, clawPhaseTransitions, PhaseManager } from '../fsm';
 import { createClawPhases } from '../phases-flow/createClawPhases';
-import type { MainScene } from '../scene/MainScene';
+import type { ClawSceneView } from '../scene/clawSceneTypes';
 import { GameStore } from '../stores/GameStore';
 
 export class GameContext {
@@ -15,9 +15,9 @@ export class GameContext {
   private readonly prizeOutput: PrizeController;
   private readonly input: InputController;
   private readonly phases: PhaseManager<ClawPhaseName, typeof clawPhaseTransitions>;
-  private readonly scene: MainScene;
+  private readonly scene: ClawSceneView;
 
-  constructor(application: Application, scene: MainScene) {
+  constructor(application: Application, scene: ClawSceneView) {
     this.scene = scene;
     this.claw = new ClawController(application, scene, () => this.store.canMove);
     this.prizeOutput = new PrizeController(application, scene);

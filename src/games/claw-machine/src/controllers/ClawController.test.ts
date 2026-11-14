@@ -1,6 +1,6 @@
 import type { Application } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import type { MainScene } from '../scene/MainScene';
+import type { ClawSceneView } from '../scene/clawSceneTypes';
 import { ClawController } from './ClawController';
 
 describe('ClawController', () => {
@@ -15,7 +15,7 @@ describe('ClawController', () => {
     const scene = {
       updateClaw: () => undefined,
       updateToys: () => undefined,
-    } as unknown as MainScene;
+    } as unknown as ClawSceneView;
     const controller = new ClawController(application, scene, () => true);
     const tick = (): void => {
       for (const callback of [...callbacks]) callback({ deltaMS: 16 });

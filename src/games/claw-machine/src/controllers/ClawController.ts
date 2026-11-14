@@ -2,7 +2,7 @@ import type { Application } from 'pixi.js';
 import { CLAW_MACHINE_CONFIG } from '../config';
 import { ClawRig, type ClawPosition } from '../mechanics/ClawRig';
 import { ToyField } from '../mechanics/ToyField';
-import type { MainScene } from '../scene/MainScene';
+import type { ClawSceneView } from '../scene/clawSceneTypes';
 import type { InputVector } from './InputController';
 
 export class ClawController {
@@ -11,10 +11,10 @@ export class ClawController {
   private direction: InputVector = { x: 0, y: 0 };
   private velocity = { x: 0, y: 0 };
   private readonly application: Application;
-  private readonly scene: MainScene;
+  private readonly scene: ClawSceneView;
   private readonly canMove: () => boolean;
 
-  constructor(application: Application, scene: MainScene, canMove: () => boolean) {
+  constructor(application: Application, scene: ClawSceneView, canMove: () => boolean) {
     this.application = application;
     this.scene = scene;
     this.canMove = canMove;
