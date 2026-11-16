@@ -45,11 +45,24 @@ export class ClawMachineGame {
       bronzeRivet: this.assets.getTexture(ClawAssetKey.bronzeRivet),
       prong: this.assets.getTexture(ClawAssetKey.prong),
     };
+    const machineTextures = {
+      cabinetBody: this.assets.getTexture(ClawAssetKey.cabinetBody),
+      roof: this.assets.getTexture(ClawAssetKey.roof),
+      rack1: this.assets.getTexture(ClawAssetKey.rack1),
+      rack2: this.assets.getTexture(ClawAssetKey.rack2),
+      rack3: this.assets.getTexture(ClawAssetKey.rack3),
+      rack4: this.assets.getTexture(ClawAssetKey.rack4),
+    };
+    const glassTextures = {
+      front: this.assets.getTexture(ClawAssetKey.glassFront),
+      right: this.assets.getTexture(ClawAssetKey.glassRight),
+    };
     const scene = new MainScene(
       this.assets.getTexture(ClawAssetKey.background),
-      this.assets.getTexture(ClawAssetKey.machine),
-      this.assets.getTexture(ClawAssetKey.glassChamber),
+      machineTextures,
+      glassTextures,
       clawTextures,
+      this.assets.getTexture(ClawAssetKey.toyGhost),
     );
     application.stage.addChild(scene);
     container.appendChild(application.canvas);
