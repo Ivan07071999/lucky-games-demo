@@ -15,10 +15,13 @@ export function createReleasingPhase(
       await waitForPhase(CLAW_MACHINE_CONFIG.presentation.phaseDurationsMs.releasing, signal);
       if (signal.aborted) return ClawPhaseName.presenting;
 
-      const toyId = claw.rig.detachCarriedToy();
+      const toyId = claw.releaseCarriedToy();
       const toy = toyId ? claw.field.getToy(toyId) : undefined;
-      if (toyId) claw.field.deliver(toyId);
-      const prize = toy ? { id: toy.id, toyType: toy.kind } : null;
+      const outcome = toyId ? await claw.waitForToyOutcome(toyId, signal) : 'settled';
+      if (signal.aborted) return ClawPhaseName.presenting;
+
+      const prize = outcome === 'delivered' && toy ? { id: toy.id, toyType: toy.kind } : null;
+      if (!prize) store.setCarriedPrize(null);
       store.setLastRoundResult({ outcome: prize ? 'success' : 'miss', prize });
       claw.render();
       updateHud();

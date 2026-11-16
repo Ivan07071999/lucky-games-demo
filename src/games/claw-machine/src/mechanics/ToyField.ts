@@ -1,6 +1,6 @@
 import { CLAW_MACHINE_CONFIG, type ClawMachineGameplayConfig, type ToyKind } from '../config';
 
-export type ToyState = 'onField' | 'grabbed' | 'delivered';
+export type ToyState = 'onField' | 'grabbed' | 'falling' | 'delivered';
 
 /** Публичный снимок игрушки; мутации снаружи не влияют на поле. */
 export interface Toy {
@@ -79,6 +79,25 @@ export class ToyField {
     return true;
   }
 
+  beginFall(toyId: string): boolean {
+    const toy = this.toys.get(toyId);
+    if (!toy || toy.state !== 'grabbed') return false;
+    toy.state = 'falling';
+    return true;
+  }
+
+  settle(toyId: string): void {
+    const toy = this.toys.get(toyId);
+    if (toy?.state === 'falling') toy.state = 'onField';
+  }
+
+  moveToy(toyId: string, x: number, y: number): void {
+    const toy = this.toys.get(toyId);
+    if (!toy || toy.state === 'delivered') return;
+    toy.x = x;
+    toy.y = y;
+  }
+
   deliver(toyId: string): DeliverResult {
     const toy = this.toys.get(toyId);
     if (!toy) {
@@ -87,7 +106,7 @@ export class ToyField {
     if (toy.state === 'delivered') {
       return { toyId, newlyDelivered: false };
     }
-    if (toy.state !== 'grabbed') {
+    if (toy.state !== 'grabbed' && toy.state !== 'falling') {
       return { toyId, newlyDelivered: false };
     }
     toy.state = 'delivered';

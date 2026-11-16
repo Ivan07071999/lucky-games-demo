@@ -22,5 +22,9 @@ export const ClawImageAssets = {
   [ClawAssetKey.angledGlassPanel]: `${root}glass/Angled%20Transparent%20Glass%20Cabinet%20Panel-2.png`,
   [ClawAssetKey.gothicGlassOverlay]: `${root}glass/Gothic%20Arcade%20Glass%20Panel%20Overlay-1.png`,
   [ClawAssetKey.prizeChute]: `${root}shipment/frize_chute.png`,
+  [ClawAssetKey.toyFrankenstein]: `${root}toys/frankenstein.png`,
   [ClawAssetKey.toyGhost]: `${root}toys/ghost.png`,
+  [ClawAssetKey.toySkeleton]: `${root}toys/skeleton.png`,
+  [ClawAssetKey.toyVampire]: `${root}toys/vampire.png`,
+  [ClawAssetKey.toyZombie]: `${root}toys/zombie.png`,
 } satisfies Record<ClawAssetKeyType, string>;

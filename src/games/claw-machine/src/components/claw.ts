@@ -11,6 +11,8 @@ export type ClawTextures = {
 const PART_SCALE = 0.14;
 const OPEN_ANGLE = 0.18;
 const CLOSED_ANGLE = -0.05;
+const CONNECTOR_PIVOT_Y = 2060;
+const CONNECTOR_OFFSET_Y = -31;
 
 function makePart(texture: Texture, pivotX: number, pivotY: number): Sprite {
   const sprite = new Sprite(texture);
@@ -20,6 +22,8 @@ function makePart(texture: Texture, pivotX: number, pivotY: number): Sprite {
 }
 
 export class Claw extends Container {
+  private readonly connector: Sprite;
+  private readonly head = new Container();
   private readonly leftArm: Sprite;
   private readonly rightArm: Sprite;
 
@@ -27,9 +31,8 @@ export class Claw extends Container {
     super();
 
     // Центр контейнера совпадает с центром корпуса хваталки.
-    const connector = makePart(textures.connector, 362, 2060);
-    connector.position.set(0, -31);
-    connector.scale.y = 0.05;
+    this.connector = makePart(textures.connector, 362, CONNECTOR_PIVOT_Y);
+    this.connector.position.set(0, CONNECTOR_OFFSET_Y);
 
     this.leftArm = makePart(textures.bronzeRivet, 650, 400);
     this.leftArm.position.set(-29, 8);
@@ -44,8 +47,23 @@ export class Claw extends Container {
     const hub = makePart(textures.hub, 765, 475);
     this.scale.set(0.7);
 
-    this.addChild(connector, this.leftArm, this.rightArm, frontProng, hub);
+    this.head.addChild(this.leftArm, this.rightArm, frontProng, hub);
+    this.addChild(this.connector, this.head);
     this.setOpen(true);
+  }
+
+  setSway(offsetX: number): void {
+    this.head.position.x = offsetX / this.scale.x;
+    this.connector.position.x = this.head.position.x;
+  }
+
+  connectToCeiling(ceilingY: number): void {
+    const connectorBottomY = this.position.y + CONNECTOR_OFFSET_Y * this.scale.y;
+    const height = connectorBottomY - ceilingY;
+    const offsetX = this.head.position.x * this.scale.x;
+    const length = Math.hypot(offsetX, height);
+    this.connector.scale.y = Math.max(0, length / (CONNECTOR_PIVOT_Y * this.scale.y));
+    this.connector.rotation = Math.atan2(-offsetX, height);
   }
 
   setOpen(open: boolean): void {

@@ -1,18 +1,18 @@
 import type { Application } from 'pixi.js';
 import { CLAW_MACHINE_CONFIG } from '../config';
-import type { ClawSceneView, ToyKind } from '../scene/clawSceneTypes';
+import type { ClawPrizeView, ToyKind } from '../scene/clawSceneTypes';
 
 export class PrizeController {
   private readonly application: Application;
-  private readonly scene: ClawSceneView;
+  private readonly scene: Partial<ClawPrizeView>;
 
-  constructor(application: Application, scene: ClawSceneView) {
+  constructor(application: Application, scene: Partial<ClawPrizeView>) {
     this.application = application;
     this.scene = scene;
   }
 
   present(kind: ToyKind, signal: AbortSignal): Promise<void> {
-    this.scene.showPrize(kind);
+    this.scene.showPrize?.(kind);
     let elapsed = 0;
     const duration = CLAW_MACHINE_CONFIG.presentation.prizeDropDurationMs;
 
@@ -20,12 +20,12 @@ export class PrizeController {
       const finish = (): void => {
         this.application.ticker.remove(update);
         signal.removeEventListener('abort', finish);
-        this.scene.hidePrize();
+        this.scene.hidePrize?.();
         resolve();
       };
       const update = (ticker: { deltaMS: number }): void => {
         elapsed += ticker.deltaMS;
-        this.scene.setPrizeProgress(Math.min(1, elapsed / duration));
+        this.scene.setPrizeProgress?.(Math.min(1, elapsed / duration));
         if (elapsed >= duration) finish();
       };
 

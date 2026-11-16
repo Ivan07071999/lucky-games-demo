@@ -18,7 +18,11 @@ export const ClawAssetKey = {
   angledGlassPanel: 'claw.angledGlassPanel',
   gothicGlassOverlay: 'claw.gothicGlassOverlay',
   prizeChute: 'claw.prizeChute',
+  toyFrankenstein: 'claw.toyFrankenstein',
   toyGhost: 'claw.toyGhost',
+  toySkeleton: 'claw.toySkeleton',
+  toyVampire: 'claw.toyVampire',
+  toyZombie: 'claw.toyZombie',
 } as const;
 
 export type ClawAssetKey = (typeof ClawAssetKey)[keyof typeof ClawAssetKey];

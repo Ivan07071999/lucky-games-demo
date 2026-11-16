@@ -1,12 +1,14 @@
 import { Application } from 'pixi.js';
 import { ClawAssetKey } from './assets/ClawAssetKey';
 import { AssetsController } from './controllers/assets-controller/AssetsController';
+import { GameContext } from './runtime/GameContext';
 import { MainScene } from './scene/MainScene';
 
 export class ClawMachineGame {
   private readonly assets = new AssetsController();
   private application: Application | null = null;
   private scene: MainScene | null = null;
+  private context: GameContext | null = null;
   private stopped = false;
 
   async start(container: HTMLElement): Promise<void> {
@@ -62,7 +64,13 @@ export class ClawMachineGame {
       machineTextures,
       glassTextures,
       clawTextures,
-      this.assets.getTexture(ClawAssetKey.toyGhost),
+      [
+        ClawAssetKey.toyFrankenstein,
+        ClawAssetKey.toyGhost,
+        ClawAssetKey.toySkeleton,
+        ClawAssetKey.toyVampire,
+        ClawAssetKey.toyZombie,
+      ].map((key) => this.assets.getTexture(key)),
     );
     application.stage.addChild(scene);
     container.appendChild(application.canvas);
@@ -70,10 +78,14 @@ export class ClawMachineGame {
     this.scene = scene;
     application.renderer.on('resize', this.resizeScene);
     this.resizeScene();
+    this.context = new GameContext(application, scene);
+    this.context.start();
   }
 
   stop(): void {
     this.stopped = true;
+    this.context?.stop();
+    this.context = null;
     this.application?.renderer.off('resize', this.resizeScene);
     this.application?.destroy(true, { children: true });
     this.application = null;

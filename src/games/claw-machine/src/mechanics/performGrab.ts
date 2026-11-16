@@ -1,6 +1,6 @@
 import { CLAW_MACHINE_CONFIG, type ClawMachineGameplayConfig } from '../config';
 import type { ClawRig } from './ClawRig';
-import type { ToyField } from './ToyField';
+import type { Toy, ToyField } from './ToyField';
 import { resolvePickupTarget, type PickupAttemptResult } from './pickupRules';
 
 export interface PerformGrabResult extends PickupAttemptResult {
@@ -14,8 +14,10 @@ export function performDeterministicGrab(
   claw: ClawRig,
   field: ToyField,
   gameplay: ClawMachineGameplayConfig = CLAW_MACHINE_CONFIG.gameplay,
+  canPick: (toy: Toy) => boolean = () => true,
 ): PerformGrabResult {
-  const attempt = resolvePickupTarget(claw, field.toysAvailableForPickup(), gameplay);
+  const available = field.toysAvailableForPickup().filter(canPick);
+  const attempt = resolvePickupTarget(claw, available, gameplay);
   if (!attempt.toyId) {
     return { ...attempt, attached: false };
   }

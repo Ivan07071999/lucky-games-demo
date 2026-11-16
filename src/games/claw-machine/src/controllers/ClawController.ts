@@ -1,26 +1,43 @@
 import type { Application } from 'pixi.js';
 import { CLAW_MACHINE_CONFIG } from '../config';
 import { ClawRig, type ClawPosition } from '../mechanics/ClawRig';
+import { ClawSway } from '../mechanics/ClawSway';
 import { ToyField } from '../mechanics/ToyField';
-import type { ClawSceneView } from '../scene/clawSceneTypes';
+import { ToyPhysicsWorld } from '../mechanics/ToyPhysicsWorld';
+import { performDeterministicGrab, type PerformGrabResult } from '../mechanics/performGrab';
+import type { ClawSceneMotionView } from '../scene/clawSceneTypes';
 import type { InputVector } from './InputController';
 
 export class ClawController {
   readonly rig = new ClawRig();
-  readonly field = new ToyField();
+  readonly field: ToyField;
   private direction: InputVector = { x: 0, y: 0 };
   private velocity = { x: 0, y: 0 };
+  private readonly sway = new ClawSway(this.rig.snapshot().position.x);
+  private swayX = 0;
+  private readonly physics: ToyPhysicsWorld;
+  private physicsAccumulator = 0;
   private readonly application: Application;
-  private readonly scene: ClawSceneView;
+  private readonly scene: ClawSceneMotionView;
   private readonly canMove: () => boolean;
 
-  constructor(application: Application, scene: ClawSceneView, canMove: () => boolean) {
+  constructor(
+    application: Application,
+    scene: ClawSceneMotionView,
+    canMove: () => boolean,
+    field: ToyField = new ToyField(),
+  ) {
     this.application = application;
     this.scene = scene;
     this.canMove = canMove;
+    this.field = field;
+    this.physics = new ToyPhysicsWorld(field);
   }
 
   start(): void {
+    this.sway.reset(this.rig.snapshot().position.x);
+    this.swayX = 0;
+    this.physicsAccumulator = 0;
     this.application.ticker.add(this.tick);
     this.render();
   }
@@ -29,6 +46,8 @@ export class ClawController {
     this.application.ticker.remove(this.tick);
     this.direction = { x: 0, y: 0 };
     this.velocity = { x: 0, y: 0 };
+    this.sway.reset(this.rig.snapshot().position.x);
+    this.swayX = 0;
   }
 
   setDirection(direction: InputVector): void {
@@ -37,17 +56,63 @@ export class ClawController {
 
   render(): void {
     const snapshot = this.rig.snapshot();
-    this.scene.updateClaw({ ...snapshot.position, open: snapshot.isOpen });
+    this.scene.updateClaw({ ...snapshot.position, open: snapshot.isOpen, swayX: this.swayX });
     this.scene.updateToys(
-      this.field.listToys().map((toy) => ({
-        id: toy.id,
-        kind: toy.kind,
-        x: toy.state === 'grabbed' ? snapshot.position.x : toy.x,
-        y: toy.state === 'grabbed' ? snapshot.position.y : toy.y,
-        z: toy.state === 'grabbed' ? snapshot.position.z : 0,
-        visible: toy.state !== 'delivered',
-      })),
+      this.field.listToys().map((toy) => {
+        const carried = toy.state === 'grabbed';
+        const motion = this.physics.getMotion(toy.id);
+        return {
+          id: toy.id,
+          kind: toy.kind,
+          x: carried ? snapshot.position.x : toy.x,
+          y: carried ? snapshot.position.y : toy.y,
+          z: carried ? snapshot.position.z : 0,
+          height: motion?.height ?? 0,
+          rotation: motion?.rotation ?? 0,
+          visible: toy.state !== 'delivered',
+          carried,
+        };
+      }),
     );
+  }
+
+  tryGrab(): PerformGrabResult {
+    return performDeterministicGrab(this.rig, this.field, CLAW_MACHINE_CONFIG.gameplay, (toy) =>
+      this.physics.isExposed(toy.id),
+    );
+  }
+
+  releaseCarriedToy(): string | null {
+    const { position } = this.rig.snapshot();
+    const id = this.rig.detachCarriedToy();
+    if (!id) return null;
+    if (!this.physics.release(id, position.x, position.y)) {
+      this.field.releaseGrabbed(id);
+      return null;
+    }
+    this.render();
+    return id;
+  }
+
+  waitForToyOutcome(id: string, signal: AbortSignal): Promise<'delivered' | 'settled' | 'aborted'> {
+    return new Promise((resolve) => {
+      const finish = (outcome: 'delivered' | 'settled' | 'aborted'): void => {
+        this.application.ticker.remove(check);
+        signal.removeEventListener('abort', abort);
+        resolve(outcome);
+      };
+      const abort = (): void => finish('aborted');
+      const check = (): void => {
+        const state = this.field.getToy(id)?.state;
+        if (state === 'delivered') finish('delivered');
+        else if (state === 'onField' || !state) finish('settled');
+      };
+
+      if (signal.aborted) return abort();
+      signal.addEventListener('abort', abort, { once: true });
+      this.application.ticker.add(check);
+      check();
+    });
   }
 
   animateTo(target: Partial<ClawPosition>, durationMs: number, signal: AbortSignal): Promise<void> {
@@ -83,12 +148,28 @@ export class ClawController {
   }
 
   private readonly tick = (ticker: { deltaMS: number }): void => {
-    if (!this.canMove()) {
-      this.velocity = { x: 0, y: 0 };
-      return;
-    }
-    const speed = CLAW_MACHINE_CONFIG.presentation.clawMoveSpeedUnitsPerSecond;
     const seconds = Math.min(ticker.deltaMS, 50) / 1000;
+
+    if (this.canMove()) {
+      this.moveFromInput(seconds);
+    } else {
+      this.velocity = { x: 0, y: 0 };
+    }
+
+    this.swayX = this.sway.update(this.rig.snapshot().position.x, seconds);
+    this.physicsAccumulator += Math.min(ticker.deltaMS, 100) / 1000;
+    let steps = 0;
+    while (this.physicsAccumulator >= 1 / 60 && steps < 6) {
+      this.physics.step(1 / 60);
+      this.physicsAccumulator -= 1 / 60;
+      steps++;
+    }
+    if (steps === 6) this.physicsAccumulator = 0;
+    this.render();
+  };
+
+  private moveFromInput(seconds: number): void {
+    const speed = CLAW_MACHINE_CONFIG.presentation.clawMoveSpeedUnitsPerSecond;
     const length = Math.hypot(this.direction.x, this.direction.y) || 1;
     const targetX = (this.direction.x / length) * speed;
     const targetY = (this.direction.y / length) * speed;
@@ -113,6 +194,5 @@ export class ClawController {
     }
 
     this.rig.moveBy(this.velocity.x * seconds, this.velocity.y * seconds);
-    this.render();
-  };
+  }
 }

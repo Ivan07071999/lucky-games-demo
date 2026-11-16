@@ -1,6 +1,6 @@
 import type { Circle, Rect, Vec2 } from './geometry';
 
-export type ToyKind = 'sphere' | 'cube' | 'star';
+export type ToyKind = 'sphere' | 'cube' | 'star' | 'ghost';
 
 export interface ToySpawnDefinition {
   readonly id: string;
@@ -53,14 +53,16 @@ const MARGIN = 24;
 const TOY_KINDS: readonly ToyKind[] = ['sphere', 'cube', 'star'];
 
 function createToyPile(): ToySpawnDefinition[] {
-  const rows = [PLAY_HEIGHT - 92, PLAY_HEIGHT - 58, PLAY_HEIGHT - 24];
-  const firstX = PLAY_WIDTH / 5 + 26;
+  const rows = [PLAY_HEIGHT - 98, PLAY_HEIGHT - 60, PLAY_HEIGHT - 22];
+  const left = PLAY_WIDTH / 5 + 22;
+  const right = PLAY_WIDTH - 22;
+  const columns = 8;
 
   return rows.flatMap((y, row) =>
-    Array.from({ length: 10 }, (_, column) => ({
+    Array.from({ length: columns }, (_, column) => ({
       id: `toy-${row + 1}-${column + 1}`,
       kind: TOY_KINDS[(row + column) % TOY_KINDS.length],
-      x: firstX + column * 35 + (row % 2) * 16,
+      x: left + (column / (columns - 1)) * (right - left),
       y,
     })),
   );
@@ -101,10 +103,10 @@ export const CLAW_MACHINE_CONFIG: ClawMachineConfig = {
       descending: 900,
       grabbing: 350,
       ascending: 800,
-      delivering: 700,
+      delivering: 900,
       releasing: 400,
       presenting: 1200,
-      returning: 600,
+      returning: 800,
     },
     shortenedAnimationFactor: 0.55,
   },

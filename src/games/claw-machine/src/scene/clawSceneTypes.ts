@@ -1,6 +1,6 @@
 export type ClawMoveDirection = 'up' | 'down' | 'left' | 'right';
 
-export type ToyKind = 'sphere' | 'cube' | 'star';
+export type ToyKind = import('../config').ToyKind;
 
 export type ToyViewState = {
   id: string;
@@ -8,7 +8,10 @@ export type ToyViewState = {
   x: number;
   y: number;
   z: number;
+  height: number;
+  rotation: number;
   visible: boolean;
+  carried: boolean;
 };
 
 export type ClawViewState = {
@@ -16,6 +19,7 @@ export type ClawViewState = {
   y: number;
   z: number;
   open: boolean;
+  swayX?: number;
 };
 
 export type ClawHudViewState = {
@@ -32,12 +36,20 @@ export type ClawHudActionHandlers = {
   onDirectionRelease?: (direction: ClawMoveDirection) => void;
 };
 
-export interface ClawSceneView {
+export interface ClawSceneMotionView {
+  updateClaw(state: ClawViewState): void;
+  updateToys(toys: readonly ToyViewState[]): void;
+}
+
+export interface ClawHudView {
   setHudActionHandlers(handlers: ClawHudActionHandlers): void;
+  updateHud(state: ClawHudViewState): void;
+}
+
+export interface ClawPrizeView {
   showPrize(kind: ToyKind): void;
   setPrizeProgress(progress: number): void;
   hidePrize(): void;
-  updateClaw(state: ClawViewState): void;
-  updateToys(toys: readonly ToyViewState[]): void;
-  updateHud(state: ClawHudViewState): void;
 }
+
+export interface ClawSceneView extends ClawSceneMotionView, ClawHudView, ClawPrizeView {}

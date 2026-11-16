@@ -1,11 +1,13 @@
 import type { Application } from 'pixi.js';
+import { CLAW_MACHINE_CONFIG } from '../config';
 import { ClawController } from '../controllers/ClawController';
 import { InputController } from '../controllers/InputController';
 import { PrizeController } from '../controllers/PrizeController';
 import { GameEmitter, type ClawGameEvents } from '../events';
 import { ClawPhaseName, clawPhaseTransitions, PhaseManager } from '../fsm';
+import { ToyField } from '../mechanics/ToyField';
 import { createClawPhases } from '../phases-flow/createClawPhases';
-import type { ClawSceneView } from '../scene/clawSceneTypes';
+import type { ClawHudView, ClawPrizeView, ClawSceneMotionView } from '../scene/clawSceneTypes';
 import { GameStore } from '../stores/GameStore';
 
 export class GameContext {
@@ -15,11 +17,15 @@ export class GameContext {
   private readonly prizeOutput: PrizeController;
   private readonly input: InputController;
   private readonly phases: PhaseManager<ClawPhaseName, typeof clawPhaseTransitions>;
-  private readonly scene: ClawSceneView;
+  private readonly scene: ClawSceneMotionView & Partial<ClawHudView & ClawPrizeView>;
 
-  constructor(application: Application, scene: ClawSceneView) {
+  constructor(
+    application: Application,
+    scene: ClawSceneMotionView & Partial<ClawHudView & ClawPrizeView>,
+  ) {
     this.scene = scene;
-    this.claw = new ClawController(application, scene, () => this.store.canMove);
+    const field = new ToyField(CLAW_MACHINE_CONFIG.gameplay);
+    this.claw = new ClawController(application, scene, () => this.store.canMove, field);
     this.prizeOutput = new PrizeController(application, scene);
     this.input = new InputController({
       onDirectionChange: (direction) => this.claw.setDirection(direction),
@@ -27,7 +33,7 @@ export class GameContext {
         if (this.store.canDrop) this.events.emit('ui:dropRequested');
       },
     });
-    scene.setHudActionHandlers({
+    scene.setHudActionHandlers?.({
       onDrop: () => this.input.requestDrop(),
       onDirectionPress: (direction) => this.input.pressDirection(direction),
       onDirectionRelease: (direction) => this.input.releaseDirection(direction),
@@ -65,7 +71,7 @@ export class GameContext {
         ? 'Игрушка поймана!'
         : 'Промах'
       : 'Готово к игре';
-    this.scene.updateHud({
+    this.scene.updateHud?.({
       score: this.store.deliveredCount,
       resultText,
       dropEnabled: this.store.canDrop,

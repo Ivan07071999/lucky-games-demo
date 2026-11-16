@@ -3,6 +3,9 @@ import { Claw, type ClawTextures } from '../components/claw';
 import { GlassMonolith, type GlassTextures } from '../components/glass-monolith';
 import { MachineCabinet, type MachineTextures } from '../components/machine-cabinet';
 import { ToySprite } from '../components/toy';
+import { CLAW_MACHINE_CONFIG } from '../config';
+import { projectClaw, projectSwayX, projectToy } from './clawProjection';
+import type { ClawSceneMotionView, ClawViewState, ToyViewState } from './clawSceneTypes';
 
 // Габариты собранного автомата в локальных координатах.
 const MACHINE_ART_WIDTH = 670;
@@ -10,38 +13,74 @@ const MACHINE_ART_HEIGHT = 1357;
 const MACHINE_MARGIN = 16;
 const MACHINE_SCALE = 0.85;
 const MACHINE_VERTICAL_OFFSET = 0.08;
-const CLAW_X = 0;
-const CLAW_Y = -320;
-const TOY_X = -50;
-const TOY_Y = 150;
+const CONNECTOR_CEILING_Y = -420;
 
-export class MainScene extends Container {
+export class MainScene extends Container implements ClawSceneMotionView {
   private readonly background: Sprite;
   private readonly cabinet: MachineCabinet;
+  private readonly claw: Claw;
+  private readonly toyLayer = new Container();
+  private readonly toySprites = new Map<string, ToySprite>();
+  private readonly toyTextures: readonly Texture[];
+  private clawSwayX = 0;
 
   constructor(
     backgroundTexture: Texture,
     machineTextures: MachineTextures,
     glassTextures: GlassTextures,
     clawTextures: ClawTextures,
-    toyTexture: Texture,
+    toyTextures: readonly Texture[],
   ) {
     super();
     this.background = new Sprite(backgroundTexture);
     this.background.anchor.set(0.5);
     this.cabinet = new MachineCabinet(machineTextures);
+    this.toyTextures = toyTextures;
+    this.toyLayer.sortableChildren = true;
 
     const glassMonolith = new GlassMonolith(glassTextures);
     glassMonolith.position.set(195, 155);
 
-    const claw = new Claw(clawTextures);
-    claw.position.set(CLAW_X, CLAW_Y);
+    this.claw = new Claw(clawTextures);
 
-    const toy = new ToySprite(toyTexture);
-    toy.position.set(TOY_X, TOY_Y);
+    const { clawHome, zRange } = CLAW_MACHINE_CONFIG.gameplay;
+    this.updateClaw({ ...clawHome, z: zRange.max, open: true });
 
-    this.cabinet.interior.addChild(toy, claw, glassMonolith);
+    this.cabinet.interior.addChild(this.toyLayer, this.claw, glassMonolith);
     this.addChild(this.background, this.cabinet);
+  }
+
+  updateClaw(state: ClawViewState): void {
+    const { x, y } = projectClaw(state);
+    this.claw.position.set(x, y);
+    this.clawSwayX = projectSwayX(state.swayX ?? 0);
+    this.claw.setSway(this.clawSwayX);
+    this.claw.connectToCeiling(CONNECTOR_CEILING_Y);
+    this.claw.setOpen(state.open);
+  }
+
+  updateToys(toys: readonly ToyViewState[]): void {
+    const seen = new Set<string>();
+    for (const state of toys) {
+      seen.add(state.id);
+      let sprite = this.toySprites.get(state.id);
+      if (!sprite) {
+        const texture = this.toyTextures[this.toySprites.size % this.toyTextures.length];
+        sprite = new ToySprite(texture);
+        this.toySprites.set(state.id, sprite);
+        this.toyLayer.addChild(sprite);
+      }
+      sprite.visible = state.visible;
+      if (!state.visible) continue;
+
+      const { x, y } = projectToy(state);
+      sprite.position.set(x + (state.carried ? this.clawSwayX : 0), y);
+      sprite.rotation = state.carried ? 0 : state.rotation;
+      sprite.zIndex = state.y;
+    }
+    for (const [id, sprite] of this.toySprites) {
+      if (!seen.has(id)) sprite.visible = false;
+    }
   }
 
   resize(width: number, height: number): void {
