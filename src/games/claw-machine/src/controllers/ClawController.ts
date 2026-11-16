@@ -5,6 +5,7 @@ import { ClawSway } from '../mechanics/ClawSway';
 import { ToyField } from '../mechanics/ToyField';
 import { ToyPhysicsWorld } from '../mechanics/ToyPhysicsWorld';
 import { performDeterministicGrab, type PerformGrabResult } from '../mechanics/performGrab';
+import { previewPickupTarget } from '../mechanics/pickupRules';
 import type { ClawSceneMotionView } from '../scene/clawSceneTypes';
 import type { InputVector } from './InputController';
 
@@ -56,9 +57,17 @@ export class ClawController {
 
   render(): void {
     const snapshot = this.rig.snapshot();
+    const toys = this.field.listToys();
+    const highlightedId = this.canMove()
+      ? previewPickupTarget(
+          snapshot.position,
+          toys.filter((toy) => toy.state === 'onField' && this.physics.isExposed(toy.id)),
+          CLAW_MACHINE_CONFIG.gameplay,
+        ).toyId
+      : null;
     this.scene.updateClaw({ ...snapshot.position, open: snapshot.isOpen, swayX: this.swayX });
     this.scene.updateToys(
-      this.field.listToys().map((toy) => {
+      toys.map((toy) => {
         const carried = toy.state === 'grabbed';
         const motion = this.physics.getMotion(toy.id);
         return {
@@ -71,6 +80,7 @@ export class ClawController {
           rotation: motion?.rotation ?? 0,
           visible: toy.state !== 'delivered',
           carried,
+          highlighted: toy.id === highlightedId,
         };
       }),
     );

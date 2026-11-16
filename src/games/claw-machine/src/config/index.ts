@@ -3,9 +3,8 @@ export {
   type ClawMachineConfig,
   type ClawMachineGameplayConfig,
   type ClawMachinePresentationConfig,
-  type ToyKind,
-  type ToySpawnDefinition,
 } from './gameConfig';
+export { TOY_LAYOUT, type ToyKind, type ToySpawnDefinition } from './toyLayout';
 export { clampToPlayArea } from './coordinates';
 export {
   clamp,

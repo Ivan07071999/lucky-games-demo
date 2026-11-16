@@ -1,13 +1,5 @@
 import type { Circle, Rect, Vec2 } from './geometry';
-
-export type ToyKind = 'sphere' | 'cube' | 'star' | 'ghost';
-
-export interface ToySpawnDefinition {
-  readonly id: string;
-  readonly kind: ToyKind;
-  readonly x: number;
-  readonly y: number;
-}
+import { TOY_LAYOUT, type ToySpawnDefinition } from './toyLayout';
 
 /** Границы и геометрия, влияющие на правила захвата (не зависят от FPS и анимации). */
 export interface ClawMachineGameplayConfig {
@@ -16,6 +8,7 @@ export interface ClawMachineGameplayConfig {
   readonly clawTravelBounds: Rect;
   readonly clawHome: Vec2;
   readonly chute: Rect;
+  readonly toyFloorLeftX: number;
   readonly grabDepthZ: number;
   readonly zRange: { readonly min: number; readonly max: number };
   readonly clawFootprint: Circle;
@@ -50,23 +43,9 @@ export interface ClawMachineConfig {
 const PLAY_WIDTH = 480;
 const PLAY_HEIGHT = 360;
 const MARGIN = 24;
-const TOY_KINDS: readonly ToyKind[] = ['sphere', 'cube', 'star'];
-
-function createToyPile(): ToySpawnDefinition[] {
-  const rows = [PLAY_HEIGHT - 98, PLAY_HEIGHT - 60, PLAY_HEIGHT - 22];
-  const left = PLAY_WIDTH / 5 + 22;
-  const right = PLAY_WIDTH - 22;
-  const columns = 8;
-
-  return rows.flatMap((y, row) =>
-    Array.from({ length: columns }, (_, column) => ({
-      id: `toy-${row + 1}-${column + 1}`,
-      kind: TOY_KINDS[(row + column) % TOY_KINDS.length],
-      x: left + (column / (columns - 1)) * (right - left),
-      y,
-    })),
-  );
-}
+const CHUTE_WIDTH = PLAY_WIDTH / 5;
+const TOY_RADIUS = 22;
+const TOY_FLOOR_LEFT_X = 0;
 
 export const CLAW_MACHINE_CONFIG: ClawMachineConfig = {
   gameplay: {
@@ -75,23 +54,24 @@ export const CLAW_MACHINE_CONFIG: ClawMachineConfig = {
       x: MARGIN,
       y: MARGIN,
       width: PLAY_WIDTH - MARGIN * 2,
-      height: PLAY_HEIGHT - MARGIN * 2,
+      height: PLAY_HEIGHT - MARGIN,
     },
     clawHome: { x: PLAY_WIDTH / 2, y: PLAY_HEIGHT * (2 / 3) },
     chute: {
-      x: 0,
+      x: PLAY_WIDTH - CHUTE_WIDTH,
       y: PLAY_HEIGHT - 56,
-      width: PLAY_WIDTH / 5,
+      width: CHUTE_WIDTH,
       height: 48,
     },
+    toyFloorLeftX: TOY_FLOOR_LEFT_X,
     grabDepthZ: 0,
     zRange: { min: 0, max: 220 },
     clawFootprint: {
       center: { x: 0, y: 0 },
       radius: 28,
     },
-    toyFootprintRadius: 22,
-    initialToys: createToyPile(),
+    toyFootprintRadius: TOY_RADIUS,
+    initialToys: TOY_LAYOUT,
   },
   presentation: {
     clawMoveSpeedUnitsPerSecond: 180,

@@ -1,4 +1,4 @@
-import { Container, Sprite, type Texture } from 'pixi.js';
+import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
 
 export type GlassTextures = {
   front: Texture;
@@ -20,9 +20,14 @@ function panel(texture: Texture, layout: typeof FRONT): Sprite {
 export class GlassMonolith extends Container {
   constructor(textures: GlassTextures) {
     super();
+    const floorVoid = new Graphics()
+      .poly([-265, 140, 175, 140, 350, 320, -110, 330])
+      .fill({ color: 0x0e0815, alpha: 0.96 })
+      .poly([-220, 180, 160, 180, 100, 315, -150, 315])
+      .fill({ color: 0x030207, alpha: 0.9 });
     const leftGlass = panel(textures.right, SIDE);
     const frontGlass = panel(textures.front, FRONT);
-    this.addChild(leftGlass, frontGlass);
-    this.scale.set(0.2);
+    this.addChild(floorVoid, leftGlass, frontGlass);
+    this.scale.set(0.25);
   }
 }

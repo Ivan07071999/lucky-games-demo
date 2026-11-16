@@ -49,7 +49,14 @@ export function resolvePickupTarget(
     return { toyId: null, candidates: [] };
   }
 
-  const center = claw.footprintCenter;
+  return previewPickupTarget(claw.footprintCenter, availableToys, gameplay);
+}
+
+export function previewPickupTarget(
+  center: Vec2,
+  availableToys: readonly Toy[],
+  gameplay: ClawMachineGameplayConfig,
+): PickupAttemptResult {
   const grab = clawGrabCircle(center, gameplay);
   const overlapping = availableToys.filter((toy) => circlesOverlap(grab, toyCircle(toy, gameplay)));
 

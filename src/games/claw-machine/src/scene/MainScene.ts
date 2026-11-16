@@ -4,6 +4,7 @@ import { GlassMonolith, type GlassTextures } from '../components/glass-monolith'
 import { MachineCabinet, type MachineTextures } from '../components/machine-cabinet';
 import { ToySprite } from '../components/toy';
 import { CLAW_MACHINE_CONFIG } from '../config';
+import { ToyFloorOutline } from './ToyFloorOutline';
 import { projectClaw, projectSwayX, projectToy } from './clawProjection';
 import type { ClawSceneMotionView, ClawViewState, ToyViewState } from './clawSceneTypes';
 
@@ -37,9 +38,13 @@ export class MainScene extends Container implements ClawSceneMotionView {
     this.cabinet = new MachineCabinet(machineTextures);
     this.toyTextures = toyTextures;
     this.toyLayer.sortableChildren = true;
+    const toyFloorOutline = new ToyFloorOutline();
+    toyFloorOutline.position.set(-35, -20);
+    toyFloorOutline.zIndex = 1_000;
+    this.toyLayer.addChild(toyFloorOutline);
 
     const glassMonolith = new GlassMonolith(glassTextures);
-    glassMonolith.position.set(195, 155);
+    glassMonolith.position.set(175, 135);
 
     this.claw = new Claw(clawTextures);
 
@@ -73,6 +78,7 @@ export class MainScene extends Container implements ClawSceneMotionView {
       sprite.visible = state.visible;
       if (!state.visible) continue;
 
+      sprite.setHighlighted(state.highlighted);
       const { x, y } = projectToy(state);
       sprite.position.set(x + (state.carried ? this.clawSwayX : 0), y);
       sprite.rotation = state.carried ? 0 : state.rotation;

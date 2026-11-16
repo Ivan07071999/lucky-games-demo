@@ -22,6 +22,10 @@ function projectDepth(y: number): number {
   return (y - clawHome.y) * DEPTH_SCALE;
 }
 
+export function projectFloorPoint(x: number, y: number): { x: number; y: number } {
+  return { x: projectX(x), y: TOY_FLOOR_Y + projectDepth(y) };
+}
+
 export function projectClaw(state: Pick<ClawViewState, 'x' | 'y' | 'z'>): {
   x: number;
   y: number;
@@ -39,8 +43,6 @@ export function projectToy(state: ToyViewState): { x: number; y: number } {
     return { x: claw.x, y: claw.y + CARRIED_TOY_OFFSET };
   }
 
-  return {
-    x: projectX(state.x),
-    y: TOY_FLOOR_Y + projectDepth(state.y) - state.height * HORIZONTAL_SCALE,
-  };
+  const floor = projectFloorPoint(state.x, state.y);
+  return { x: floor.x, y: floor.y - state.height * HORIZONTAL_SCALE };
 }

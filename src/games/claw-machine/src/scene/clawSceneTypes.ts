@@ -12,6 +12,7 @@ export type ToyViewState = {
   rotation: number;
   visible: boolean;
   carried: boolean;
+  highlighted: boolean;
 };
 
 export type ClawViewState = {

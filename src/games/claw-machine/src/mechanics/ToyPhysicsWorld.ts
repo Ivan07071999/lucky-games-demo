@@ -4,8 +4,7 @@ import { ToyField } from './ToyField';
 const GRAVITY = 900;
 const BOUNCE = 0.18;
 const ROLL_FRICTION = 0.96;
-const CHUTE_ROLL_SPEED = -75;
-const REST_ANGLES = [-1.15, -0.7, -0.35, 0, 0.4, 0.8, 1.2];
+const CHUTE_ROLL_SPEED = 75;
 // Совпадает с экранной позицией игрушки под поднятой клешнёй.
 const RELEASE_HEIGHT = 494;
 
@@ -24,25 +23,27 @@ export class ToyPhysicsWorld {
   private readonly field: ToyField;
   private readonly bodies = new Map<string, ToyBody>();
   private readonly radius: number;
+  private readonly leftEdge: number;
   private readonly chuteEdge: number;
   private readonly rightEdge: number;
 
   constructor(field: ToyField, gameplay: ClawMachineGameplayConfig = CLAW_MACHINE_CONFIG.gameplay) {
     this.field = field;
     this.radius = gameplay.toyFootprintRadius;
-    this.chuteEdge = gameplay.chute.x + gameplay.chute.width;
+    this.leftEdge = gameplay.toyFloorLeftX;
+    this.chuteEdge = gameplay.chute.x;
     this.rightEdge = gameplay.playArea.x + gameplay.playArea.width;
 
     const toys = field.listToys();
-    const depthRows = [...new Set(toys.map((toy) => toy.y))].sort((a, b) => a - b);
-    toys.forEach((toy, index) => {
-      const layer = depthRows.indexOf(toy.y);
-      const restAngle = REST_ANGLES[(index * 3) % REST_ANGLES.length];
+    const layout = new Map(gameplay.initialToys.map((toy) => [toy.id, toy]));
+    toys.forEach((toy) => {
+      const spawn = layout.get(toy.id);
+      const restAngle = spawn?.angle ?? 0;
       this.bodies.set(toy.id, {
         id: toy.id,
         x: toy.x,
         depth: toy.y,
-        height: this.radius * (1 + layer * 2),
+        height: spawn?.initialHeight ?? this.radius,
         vx: 0,
         vh: 0,
         angle: restAngle,
@@ -64,8 +65,7 @@ export class ToyPhysicsWorld {
       if (other.id === id || this.field.getToy(other.id)?.state !== 'onField') return false;
       return (
         other.height > body.height + this.radius &&
-        Math.abs(other.depth - body.depth) < this.radius &&
-        Math.abs(other.x - body.x) < this.radius * 1.5
+        Math.hypot(other.x - body.x, other.depth - body.depth) < this.radius * 2
       );
     });
   }
@@ -117,24 +117,24 @@ export class ToyPhysicsWorld {
 
   private constrain(body: ToyBody, seconds: number): void {
     const state = this.field.getToy(body.id)?.state;
-    if (state === 'falling' && body.x < this.chuteEdge + this.radius) {
+    if (state === 'falling' && body.x > this.chuteEdge - this.radius) {
       const chuteFloor = -45;
       if (body.height < chuteFloor) {
         body.height = chuteFloor;
         body.vh = Math.abs(body.vh) > 25 ? -body.vh * BOUNCE : 0;
-        body.vx = Math.min(body.vx, CHUTE_ROLL_SPEED);
+        body.vx = Math.max(body.vx, CHUTE_ROLL_SPEED);
       }
-      if (body.x < -this.radius) this.field.deliver(body.id);
+      if (body.x > this.rightEdge + this.radius) this.field.deliver(body.id);
       return;
     }
 
-    const left = this.chuteEdge + this.radius;
+    const left = this.leftEdge + this.radius;
     if (body.x < left) {
       body.x = left;
       body.vx = Math.abs(body.vx) * BOUNCE;
     }
-    if (body.x > this.rightEdge - this.radius) {
-      body.x = this.rightEdge - this.radius;
+    if (body.x > this.chuteEdge - this.radius) {
+      body.x = this.chuteEdge - this.radius;
       body.vx = -Math.abs(body.vx) * BOUNCE;
     }
     if (body.height < this.radius) {
@@ -146,10 +146,12 @@ export class ToyPhysicsWorld {
   }
 
   private resolveCollision(a: ToyBody, b: ToyBody): void {
+    const diameter = this.radius * 2;
+    if (Math.abs(a.depth - b.depth) >= diameter) return;
+
     const dx = b.x - a.x;
     const dh = b.height - a.height;
     const distance = Math.hypot(dx, dh);
-    const diameter = this.radius * 2;
     if (distance >= diameter) return;
 
     const nx = distance > 0 ? dx / distance : 1;
