@@ -64,13 +64,13 @@ export class ClawMachineGame {
       machineTextures,
       glassTextures,
       clawTextures,
-      [
-        ClawAssetKey.toyFrankenstein,
-        ClawAssetKey.toyGhost,
-        ClawAssetKey.toySkeleton,
-        ClawAssetKey.toyVampire,
-        ClawAssetKey.toyZombie,
-      ].map((key) => this.assets.getTexture(key)),
+      {
+        frankenstein: this.assets.getTexture(ClawAssetKey.toyFrankenstein),
+        ghost: this.assets.getTexture(ClawAssetKey.toyGhost),
+        skeleton: this.assets.getTexture(ClawAssetKey.toySkeleton),
+        vampire: this.assets.getTexture(ClawAssetKey.toyVampire),
+        zombie: this.assets.getTexture(ClawAssetKey.toyZombie),
+      },
     );
     application.stage.addChild(scene);
     container.appendChild(application.canvas);

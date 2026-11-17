@@ -9,7 +9,7 @@ const gameplay = CLAW_MACHINE_CONFIG.gameplay;
 describe('ToyField snapshots', () => {
   it('ignores external mutation of returned toys and delivered ids', () => {
     const field = new ToyField(gameplay, [
-      { id: 'toy-a', kind: 'sphere', x: 10, y: 10, state: 'onField' },
+      { id: 'toy-a', kind: 'ghost', x: 10, y: 10, state: 'onField' },
     ]);
     field.markGrabbed('toy-a');
     field.deliver('toy-a');

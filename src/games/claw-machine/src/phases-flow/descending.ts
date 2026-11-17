@@ -10,9 +10,9 @@ export function createDescendingPhase(
     name: ClawPhaseName.descending,
     enter: async (signal) => {
       updateHud();
-      const { gameplay, presentation } = CLAW_MACHINE_CONFIG;
+      const { presentation } = CLAW_MACHINE_CONFIG;
       await claw.animateTo(
-        { z: gameplay.grabDepthZ },
+        { z: claw.prepareGrabDepth() },
         presentation.phaseDurationsMs.descending,
         signal,
       );

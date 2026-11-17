@@ -47,8 +47,8 @@ export class ClawRig {
     return { x: this.position.x, y: this.position.y };
   }
 
-  isAtGrabDepth(): boolean {
-    return this.position.z <= this.gameplay.grabDepthZ;
+  isAtGrabDepth(grabDepthZ: number = this.gameplay.grabDepthZ): boolean {
+    return this.position.z <= grabDepthZ;
   }
 
   setOpen(open: boolean): void {

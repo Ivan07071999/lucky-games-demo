@@ -9,7 +9,7 @@ describe('initial toy pile', () => {
     expect(initialToys.length).toBeGreaterThanOrEqual(24);
     expect(new Set(initialToys.map((toy) => toy.id)).size).toBe(initialToys.length);
     expect(new Set(initialToys.map((toy) => toy.kind))).toEqual(
-      new Set(['sphere', 'cube', 'star']),
+      new Set(['frankenstein', 'ghost', 'skeleton', 'vampire', 'zombie']),
     );
 
     for (const toy of initialToys) {

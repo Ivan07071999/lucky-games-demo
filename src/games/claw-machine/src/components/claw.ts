@@ -26,6 +26,7 @@ export class Claw extends Container {
   private readonly head = new Container();
   private readonly leftArm: Sprite;
   private readonly rightArm: Sprite;
+  private readonly rearProng: Sprite;
 
   constructor(textures: ClawTextures) {
     super();
@@ -41,13 +42,13 @@ export class Claw extends Container {
     this.rightArm.scale.x *= -1;
     this.rightArm.position.set(29, 8);
 
-    const frontProng = makePart(textures.prong, 515, 515);
-    frontProng.position.set(0, 19);
+    this.rearProng = makePart(textures.prong, 515, 515);
+    this.rearProng.position.set(0, 19);
 
     const hub = makePart(textures.hub, 765, 475);
     this.scale.set(0.7);
 
-    this.head.addChild(this.leftArm, this.rightArm, frontProng, hub);
+    this.head.addChild(this.leftArm, this.rightArm, this.rearProng, hub);
     this.addChild(this.connector, this.head);
     this.setOpen(true);
   }
@@ -69,5 +70,9 @@ export class Claw extends Container {
   setOpen(open: boolean): void {
     this.leftArm.rotation = open ? OPEN_ANGLE : CLOSED_ANGLE;
     this.rightArm.rotation = open ? -OPEN_ANGLE : -CLOSED_ANGLE;
+  }
+
+  setCarrying(carrying: boolean): void {
+    this.rearProng.visible = !carrying;
   }
 }

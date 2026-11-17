@@ -9,11 +9,7 @@ export function createReturningPhase(
     name: ClawPhaseName.returning,
     enter: async (signal) => {
       const { gameplay, presentation } = CLAW_MACHINE_CONFIG;
-      await claw.animateTo(
-        { ...gameplay.clawHome, z: gameplay.zRange.max },
-        presentation.phaseDurationsMs.returning,
-        signal,
-      );
+      await claw.animateTo(gameplay.clawHome, presentation.phaseDurationsMs.returning, signal);
       claw.rig.setOpen(true);
       claw.render();
       return ClawPhaseName.idle;

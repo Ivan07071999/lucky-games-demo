@@ -32,7 +32,7 @@ describe('ClawRig', () => {
 
   it('resetToHome refuses when carrying without mutating ToyField', () => {
     const field = new ToyField(gameplay, [
-      { id: 'toy-a', kind: 'sphere', x: 120, y: 260, state: 'onField' },
+      { id: 'toy-a', kind: 'ghost', x: 120, y: 260, state: 'onField' },
     ]);
     const rig = new ClawRig(gameplay);
     field.markGrabbed('toy-a');

@@ -20,8 +20,8 @@ describe('PrizeController', () => {
     } as unknown as ClawSceneView;
     const controller = new PrizeController(application, scene);
 
-    const delivery = controller.present('star', new AbortController().signal);
-    expect(scene.showPrize).toHaveBeenCalledWith('star');
+    const delivery = controller.present('skeleton', new AbortController().signal);
+    expect(scene.showPrize).toHaveBeenCalledWith('skeleton');
     const halfDuration = CLAW_MACHINE_CONFIG.presentation.prizeDropDurationMs / 2;
     for (const callback of [...callbacks]) callback({ deltaMS: halfDuration });
     expect(scene.setPrizeProgress).toHaveBeenCalledWith(0.5);

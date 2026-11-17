@@ -1,12 +1,11 @@
 import { CLAW_MACHINE_CONFIG, type ClawMachineGameplayConfig } from '../config';
-import { ToyField } from './ToyField';
+import { ToyField, type ToyState } from './ToyField';
 
 const GRAVITY = 900;
 const BOUNCE = 0.18;
 const ROLL_FRICTION = 0.96;
 const CHUTE_ROLL_SPEED = 75;
-// Совпадает с экранной позицией игрушки под поднятой клешнёй.
-const RELEASE_HEIGHT = 494;
+const CHUTE_EXIT_HEIGHT = -105;
 
 type ToyBody = {
   id: string;
@@ -17,6 +16,7 @@ type ToyBody = {
   vh: number;
   angle: number;
   restAngle: number;
+  canOverlapGlass: boolean;
 };
 
 export class ToyPhysicsWorld {
@@ -25,6 +25,7 @@ export class ToyPhysicsWorld {
   private readonly radius: number;
   private readonly leftEdge: number;
   private readonly chuteEdge: number;
+  private readonly glassClearance: number;
   private readonly rightEdge: number;
 
   constructor(field: ToyField, gameplay: ClawMachineGameplayConfig = CLAW_MACHINE_CONFIG.gameplay) {
@@ -32,6 +33,7 @@ export class ToyPhysicsWorld {
     this.radius = gameplay.toyFootprintRadius;
     this.leftEdge = gameplay.toyFloorLeftX;
     this.chuteEdge = gameplay.chute.x;
+    this.glassClearance = gameplay.toyGlassClearance;
     this.rightEdge = gameplay.playArea.x + gameplay.playArea.width;
 
     const toys = field.listToys();
@@ -48,6 +50,7 @@ export class ToyPhysicsWorld {
         vh: 0,
         angle: restAngle,
         restAngle,
+        canOverlapGlass: spawn?.behindGlass ?? false,
       });
     });
   }
@@ -70,14 +73,15 @@ export class ToyPhysicsWorld {
     });
   }
 
-  release(id: string, x: number, depth: number): boolean {
+  release(id: string, x: number, depth: number, height: number): boolean {
     const body = this.bodies.get(id);
     if (!body || !this.field.beginFall(id)) return false;
 
     body.x = x;
     body.depth = depth;
-    body.height = RELEASE_HEIGHT;
-    body.vx = CHUTE_ROLL_SPEED * 0.35;
+    body.height = height;
+    const releasedIntoChute = x > this.chuteEdge - this.radius;
+    body.vx = releasedIntoChute ? 0 : CHUTE_ROLL_SPEED * 0.35;
     body.vh = 0;
     body.angle = 0;
     this.field.moveToy(id, x, depth);
@@ -118,13 +122,8 @@ export class ToyPhysicsWorld {
   private constrain(body: ToyBody, seconds: number): void {
     const state = this.field.getToy(body.id)?.state;
     if (state === 'falling' && body.x > this.chuteEdge - this.radius) {
-      const chuteFloor = -45;
-      if (body.height < chuteFloor) {
-        body.height = chuteFloor;
-        body.vh = Math.abs(body.vh) > 25 ? -body.vh * BOUNCE : 0;
-        body.vx = Math.max(body.vx, CHUTE_ROLL_SPEED);
-      }
-      if (body.x > this.rightEdge + this.radius) this.field.deliver(body.id);
+      body.vx = 0;
+      if (body.height < CHUTE_EXIT_HEIGHT) this.field.deliver(body.id);
       return;
     }
 
@@ -133,8 +132,9 @@ export class ToyPhysicsWorld {
       body.x = left;
       body.vx = Math.abs(body.vx) * BOUNCE;
     }
-    if (body.x > this.chuteEdge - this.radius) {
-      body.x = this.chuteEdge - this.radius;
+    const rightBoundary = this.getRightBoundary(body, state);
+    if (body.x > rightBoundary) {
+      body.x = rightBoundary;
       body.vx = -Math.abs(body.vx) * BOUNCE;
     }
     if (body.height < this.radius) {
@@ -145,29 +145,33 @@ export class ToyPhysicsWorld {
     }
   }
 
+  private getRightBoundary(body: ToyBody, state: ToyState | undefined): number {
+    const canOverlapGlass = state === 'onField' && body.canOverlapGlass;
+
+    if (canOverlapGlass) {
+      return this.rightEdge - this.radius;
+    }
+
+    return this.chuteEdge - this.glassClearance;
+  }
+
   private resolveCollision(a: ToyBody, b: ToyBody): void {
     const diameter = this.radius * 2;
-    if (Math.abs(a.depth - b.depth) >= diameter) return;
+    const depthDistance = Math.abs(a.depth - b.depth);
+    if (depthDistance >= this.radius) return;
+
+    const collisionDiameter = Math.sqrt(diameter * diameter - depthDistance * depthDistance);
 
     const dx = b.x - a.x;
-    const dh = b.height - a.height;
-    const distance = Math.hypot(dx, dh);
-    if (distance >= diameter) return;
+    if (Math.abs(dx) >= collisionDiameter) return;
 
-    const nx = distance > 0 ? dx / distance : 1;
-    const nh = distance > 0 ? dh / distance : 0;
-    const correction = (diameter - distance) / 2;
-    a.x -= nx * correction;
-    a.height -= nh * correction;
-    b.x += nx * correction;
-    b.height += nh * correction;
+    const requiredHeightGap = Math.sqrt(collisionDiameter * collisionDiameter - dx * dx);
+    const heightGap = Math.abs(b.height - a.height);
+    if (heightGap >= requiredHeightGap || heightGap < Number.EPSILON) return;
 
-    const relativeSpeed = (b.vx - a.vx) * nx + (b.vh - a.vh) * nh;
-    if (relativeSpeed >= 0) return;
-    const impulse = (-(1 + BOUNCE) * relativeSpeed) / 2;
-    a.vx -= impulse * nx;
-    a.vh -= impulse * nh;
-    b.vx += impulse * nx;
-    b.vh += impulse * nh;
+    const lower = a.height < b.height ? a : b;
+    const upper = lower === a ? b : a;
+    upper.height = lower.height + requiredHeightGap;
+    if (upper.vh < 0) upper.vh = 0;
   }
 }

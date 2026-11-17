@@ -9,7 +9,7 @@ import { ToyField, type Toy } from './ToyField';
 const gameplay = CLAW_MACHINE_CONFIG.gameplay;
 
 function toy(id: string, x: number, y: number): Toy {
-  return { id, kind: 'sphere', x, y, state: 'onField' };
+  return { id, kind: 'ghost', x, y, state: 'onField' };
 }
 
 describe('pickupRules', () => {

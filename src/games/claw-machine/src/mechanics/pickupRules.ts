@@ -44,8 +44,9 @@ export function resolvePickupTarget(
   claw: ClawRig,
   availableToys: readonly Toy[],
   gameplay: ClawMachineGameplayConfig,
+  grabDepthZ: number = gameplay.grabDepthZ,
 ): PickupAttemptResult {
-  if (!claw.isAtGrabDepth()) {
+  if (!claw.isAtGrabDepth(grabDepthZ)) {
     return { toyId: null, candidates: [] };
   }
 

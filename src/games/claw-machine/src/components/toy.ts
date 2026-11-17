@@ -1,13 +1,13 @@
 import { Sprite, type Texture } from 'pixi.js';
 
-const TOY_SIZE = 140;
+export const TOY_SIZE = 120;
 
 export class ToySprite extends Sprite {
   private readonly normalScale: number;
 
   constructor(texture: Texture) {
     super(texture);
-    this.anchor.set(0.5);
+    this.anchor.set(0.5, 1);
     this.normalScale = TOY_SIZE / Math.max(texture.width, texture.height);
     this.scale.set(this.normalScale);
   }

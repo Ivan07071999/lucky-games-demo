@@ -29,7 +29,7 @@ export function createClawPhases(
     descending: createDescendingPhase(claw, updateHud),
     grabbing: createGrabbingPhase(claw, store),
     ascending: createAscendingPhase(claw),
-    delivering: createDeliveringPhase(claw),
+    delivering: createDeliveringPhase(claw, store),
     releasing: createReleasingPhase(claw, store, updateHud),
     presenting: createPresentingPhase(claw, prizeOutput, store, events, updateHud),
     returning: createReturningPhase(claw),

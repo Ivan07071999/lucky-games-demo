@@ -10,9 +10,12 @@ export type ToyViewState = {
   z: number;
   height: number;
   rotation: number;
+  offsetX: number;
+  offsetY: number;
   visible: boolean;
   carried: boolean;
   highlighted: boolean;
+  inFrontOfGlass: boolean;
 };
 
 export type ClawViewState = {
