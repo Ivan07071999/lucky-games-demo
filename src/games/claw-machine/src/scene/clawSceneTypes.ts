@@ -1,5 +1,10 @@
 export type ClawMoveDirection = 'up' | 'down' | 'left' | 'right';
 
+export type ClawDirectionVector = {
+  x: number;
+  y: number;
+};
+
 export type ToyKind = import('../config').ToyKind;
 
 export type ToyViewState = {
@@ -38,6 +43,7 @@ export type ClawHudActionHandlers = {
   onDrop?: () => void;
   onDirectionPress?: (direction: ClawMoveDirection) => void;
   onDirectionRelease?: (direction: ClawMoveDirection) => void;
+  onJoystickMove?: (direction: ClawDirectionVector) => void;
 };
 
 export interface ClawSceneMotionView {

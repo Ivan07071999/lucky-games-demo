@@ -324,9 +324,10 @@ export class ClawController {
 
   private moveFromInput(seconds: number): void {
     const speed = CLAW_MACHINE_CONFIG.presentation.clawMoveSpeedUnitsPerSecond;
-    const length = Math.hypot(this.direction.x, this.direction.y) || 1;
-    const targetX = (this.direction.x / length) * speed;
-    const targetY = (this.direction.y / length) * speed;
+    const length = Math.hypot(this.direction.x, this.direction.y);
+    const inputScale = length > 1 ? 1 / length : 1;
+    const targetX = this.direction.x * inputScale * speed;
+    const targetY = this.direction.y * inputScale * speed;
     const gapX = targetX - this.velocity.x;
     const gapY = targetY - this.velocity.y;
     const gap = Math.hypot(gapX, gapY);

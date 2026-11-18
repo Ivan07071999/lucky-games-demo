@@ -1,4 +1,4 @@
-export type InputAxis = -1 | 0 | 1;
+export type InputAxis = number;
 
 export type HudMoveDirection = 'left' | 'right' | 'up' | 'down';
 
@@ -83,6 +83,7 @@ export class InputController {
   private readonly heldMoveKeys = new Set<string>();
   private readonly heldDropKeys = new Set<string>();
   private readonly heldHudDirections = new Set<HudMoveDirection>();
+  private joystickDirection: InputVector = ZERO;
 
   constructor(options: InputControllerOptions) {
     this.onDirectionChange = options.onDirectionChange;
@@ -113,6 +114,7 @@ export class InputController {
     this.heldMoveKeys.clear();
     this.heldDropKeys.clear();
     this.heldHudDirections.clear();
+    this.joystickDirection = ZERO;
     this.publishDirection(ZERO);
   }
 
@@ -140,6 +142,16 @@ export class InputController {
       return;
     }
     this.onDropRequested();
+  }
+
+  setJoystickDirection(direction: InputVector): void {
+    if (!this.started) return;
+
+    this.joystickDirection = {
+      x: clampAxis(direction.x),
+      y: clampAxis(direction.y),
+    };
+    this.syncDirection();
   }
 
   private handleKeyDown = (event: KeyboardEvent): void => {
@@ -190,6 +202,7 @@ export class InputController {
     this.heldMoveKeys.clear();
     this.heldDropKeys.clear();
     this.heldHudDirections.clear();
+    this.joystickDirection = ZERO;
     this.syncDirection();
   };
 
@@ -203,8 +216,8 @@ export class InputController {
       [...this.heldHudDirections].map((direction) => HUD_DIRECTION_TO_AXIS[direction]),
     );
 
-    const x = clampAxis(keyboard.x + hud.x);
-    const y = clampAxis(keyboard.y + hud.y);
+    const x = clampAxis(keyboard.x + hud.x + this.joystickDirection.x);
+    const y = clampAxis(keyboard.y + hud.y + this.joystickDirection.y);
     this.publishDirection({ x, y });
   }
 
@@ -218,11 +231,5 @@ export class InputController {
 }
 
 function clampAxis(value: number): InputAxis {
-  if (value > 0) {
-    return 1;
-  }
-  if (value < 0) {
-    return -1;
-  }
-  return 0;
+  return Math.max(-1, Math.min(1, value));
 }

@@ -37,6 +37,7 @@ export class GameContext {
       onDrop: () => this.input.requestDrop(),
       onDirectionPress: (direction) => this.input.pressDirection(direction),
       onDirectionRelease: (direction) => this.input.releaseDirection(direction),
+      onJoystickMove: (direction) => this.input.setJoystickDirection(direction),
     });
 
     this.phases = new PhaseManager(

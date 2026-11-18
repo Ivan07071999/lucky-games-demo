@@ -1,12 +1,24 @@
 import { Container, Sprite, type Texture } from 'pixi.js';
 import { Claw, type ClawTextures } from '../components/claw';
+import { DropButton, type DropButtonTextures } from '../components/drop-button';
+import { FrontGlass } from '../components/front-glass';
 import { GlassMonolith, type GlassTextures } from '../components/glass-monolith';
+import { Joystick, type JoystickTextures } from '../components/joystick';
 import { MachineCabinet, type MachineTextures } from '../components/machine-cabinet';
+import { PrizeHatch, type PrizeHatchTextures } from '../components/prize-hatch';
 import { ToySprite } from '../components/toy';
+import { TransparentSideGlass } from '../components/transparent-side-glass';
 import { CLAW_MACHINE_CONFIG, type ToyKind } from '../config';
-import { ToyFloorOutline } from './ToyFloorOutline';
 import { projectClaw, projectSwayX, projectToy } from './clawProjection';
-import type { ClawSceneMotionView, ClawViewState, ToyViewState } from './clawSceneTypes';
+import type {
+  ClawHudActionHandlers,
+  ClawHudView,
+  ClawHudViewState,
+  ClawPrizeView,
+  ClawSceneMotionView,
+  ClawViewState,
+  ToyViewState,
+} from './clawSceneTypes';
 
 // Габариты собранного автомата в локальных координатах.
 const MACHINE_ART_WIDTH = 670;
@@ -15,11 +27,20 @@ const MACHINE_MARGIN = 16;
 const MACHINE_SCALE = 0.85;
 const MACHINE_VERTICAL_OFFSET = 0.08;
 const CONNECTOR_CEILING_Y = -420;
+const JOYSTICK_POSITION = { x: 180, y: 280 } as const;
+const DROP_BUTTON_POSITION = { x: 0, y: 280 } as const;
+const PRIZE_HATCH_POSITION = { x: 80, y: 485 } as const;
 
-export class MainScene extends Container implements ClawSceneMotionView {
+export class MainScene
+  extends Container
+  implements ClawSceneMotionView, ClawHudView, ClawPrizeView
+{
   private readonly background: Sprite;
   private readonly cabinet: MachineCabinet;
   private readonly claw: Claw;
+  private readonly joystick: Joystick;
+  private readonly dropButton: DropButton;
+  private readonly prizeHatch: PrizeHatch;
   private readonly toyLayer = new Container();
   private readonly frontToyLayer = new Container();
   private readonly toySprites = new Map<string, ToySprite>();
@@ -29,8 +50,13 @@ export class MainScene extends Container implements ClawSceneMotionView {
   constructor(
     backgroundTexture: Texture,
     machineTextures: MachineTextures,
+    frontGlassTexture: Texture,
+    sideGlassTexture: Texture,
     glassTextures: GlassTextures,
     clawTextures: ClawTextures,
+    joystickTextures: JoystickTextures,
+    dropButtonTextures: DropButtonTextures,
+    prizeHatchTextures: PrizeHatchTextures,
     toyTextures: Readonly<Record<ToyKind, Texture>>,
   ) {
     super();
@@ -40,20 +66,34 @@ export class MainScene extends Container implements ClawSceneMotionView {
     this.toyTextures = toyTextures;
     this.toyLayer.sortableChildren = true;
     this.frontToyLayer.sortableChildren = true;
-    const toyFloorOutline = new ToyFloorOutline();
-    toyFloorOutline.position.set(-35, -20);
-    toyFloorOutline.zIndex = 1_000;
-    this.toyLayer.addChild(toyFloorOutline);
 
     const glassMonolith = new GlassMonolith(glassTextures);
     glassMonolith.position.set(175, 135);
+    const frontGlass = new FrontGlass(frontGlassTexture);
+    const transparentSideGlass = new TransparentSideGlass(sideGlassTexture);
 
     this.claw = new Claw(clawTextures);
+    this.joystick = new Joystick(joystickTextures);
+    this.joystick.position.set(JOYSTICK_POSITION.x, JOYSTICK_POSITION.y);
+    this.dropButton = new DropButton(dropButtonTextures);
+    this.dropButton.position.set(DROP_BUTTON_POSITION.x, DROP_BUTTON_POSITION.y);
+    this.prizeHatch = new PrizeHatch(prizeHatchTextures, toyTextures);
+    this.prizeHatch.position.set(PRIZE_HATCH_POSITION.x, PRIZE_HATCH_POSITION.y);
 
     const { clawHome, zRange } = CLAW_MACHINE_CONFIG.gameplay;
     this.updateClaw({ ...clawHome, z: zRange.max, open: true });
 
-    this.cabinet.interior.addChild(this.toyLayer, this.claw, glassMonolith, this.frontToyLayer);
+    this.cabinet.interior.addChild(
+      this.toyLayer,
+      this.claw,
+      glassMonolith,
+      transparentSideGlass,
+      frontGlass,
+      this.frontToyLayer,
+      this.prizeHatch,
+      this.dropButton,
+      this.joystick,
+    );
     this.addChild(this.background, this.cabinet);
   }
 
@@ -64,6 +104,28 @@ export class MainScene extends Container implements ClawSceneMotionView {
     this.claw.setSway(this.clawSwayX);
     this.claw.connectToCeiling(CONNECTOR_CEILING_Y);
     this.claw.setOpen(state.open);
+  }
+
+  setHudActionHandlers(handlers: ClawHudActionHandlers): void {
+    this.joystick.setDirectionHandler(handlers.onJoystickMove ?? null);
+    this.dropButton.setPressHandler(handlers.onDrop ?? null);
+  }
+
+  updateHud(state: ClawHudViewState): void {
+    this.joystick.setEnabled(state.directionsEnabled);
+    this.dropButton.setEnabled(state.dropEnabled);
+  }
+
+  showPrize(kind: ToyKind): void {
+    this.prizeHatch.showPrize(kind);
+  }
+
+  setPrizeProgress(progress: number): void {
+    this.prizeHatch.setProgress(progress);
+  }
+
+  hidePrize(): void {
+    this.prizeHatch.hidePrize();
   }
 
   updateToys(toys: readonly ToyViewState[]): void {

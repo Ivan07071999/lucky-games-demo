@@ -110,7 +110,7 @@ export const CLAW_MACHINE_CONFIG: ClawMachineConfig = {
     clawAccelerationUnitsPerSecondSquared: 2400,
     clawBrakeUnitsPerSecondSquared: 3600,
     clawDescendSpeedUnitsPerSecond: 140,
-    prizeDropDurationMs: 750,
+    prizeDropDurationMs: 1700,
     phaseDurationsMs: {
       descending: 900,
       grabbing: 350,

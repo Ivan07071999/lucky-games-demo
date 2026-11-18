@@ -55,22 +55,40 @@ export class ClawMachineGame {
       rack3: this.assets.getTexture(ClawAssetKey.rack3),
       rack4: this.assets.getTexture(ClawAssetKey.rack4),
     };
+    const joystickTextures = {
+      gate: this.assets.getTexture(ClawAssetKey.joystickGate),
+      lever: this.assets.getTexture(ClawAssetKey.joystickLever),
+    };
+    const dropButtonTextures = {
+      base: this.assets.getTexture(ClawAssetKey.dropButtonBase),
+      cap: this.assets.getTexture(ClawAssetKey.dropButtonCap),
+    };
+    const prizeHatchTextures = {
+      frame: this.assets.getTexture(ClawAssetKey.prizeHatchFrame),
+      door: this.assets.getTexture(ClawAssetKey.prizeHatchDoor),
+    };
     const glassTextures = {
       front: this.assets.getTexture(ClawAssetKey.glassFront),
       right: this.assets.getTexture(ClawAssetKey.glassRight),
     };
+    const toyTextures = {
+      frankenstein: this.assets.getTexture(ClawAssetKey.toyFrankenstein),
+      ghost: this.assets.getTexture(ClawAssetKey.toyGhost),
+      skeleton: this.assets.getTexture(ClawAssetKey.toySkeleton),
+      vampire: this.assets.getTexture(ClawAssetKey.toyVampire),
+      zombie: this.assets.getTexture(ClawAssetKey.toyZombie),
+    };
     const scene = new MainScene(
       this.assets.getTexture(ClawAssetKey.background),
       machineTextures,
+      this.assets.getTexture(ClawAssetKey.frontGlass),
+      this.assets.getTexture(ClawAssetKey.sideGlass),
       glassTextures,
       clawTextures,
-      {
-        frankenstein: this.assets.getTexture(ClawAssetKey.toyFrankenstein),
-        ghost: this.assets.getTexture(ClawAssetKey.toyGhost),
-        skeleton: this.assets.getTexture(ClawAssetKey.toySkeleton),
-        vampire: this.assets.getTexture(ClawAssetKey.toyVampire),
-        zombie: this.assets.getTexture(ClawAssetKey.toyZombie),
-      },
+      joystickTextures,
+      dropButtonTextures,
+      prizeHatchTextures,
+      toyTextures,
     );
     application.stage.addChild(scene);
     container.appendChild(application.canvas);
