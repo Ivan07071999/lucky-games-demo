@@ -1,5 +1,7 @@
-import { Container, Sprite, type Texture } from 'pixi.js';
+import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
 import { clamp, type ToyKind } from '../config';
+import { PrizeHatchDoor } from './prize-hatch-door';
+import { choosePrizeLanding, type PrizeLanding } from './prize-pile';
 
 export type PrizeHatchTextures = {
   frame: Texture;
@@ -9,12 +11,10 @@ export type PrizeHatchTextures = {
 const HATCH_SCALE = 2;
 const FRAME_WIDTH = 164 * HATCH_SCALE;
 const FRAME_HEIGHT = 118 * HATCH_SCALE;
-const DOOR_WIDTH = 122 * HATCH_SCALE;
-const DOOR_HEIGHT = 91 * HATCH_SCALE;
-const DOOR_TOP = -40 * HATCH_SCALE;
-const TOY_SIZE = 92;
-const TOY_START_Y = 12;
-const TOY_FLOOR_Y = 225;
+const TOY_SIZE = 120;
+const TOY_START_Y = 22;
+const FLOOR_VISIBLE_FROM_Y = 76;
+const FLOOR_MASK_HALF_WIDTH = 340;
 
 function easeOutCubic(value: number): number {
   return 1 - (1 - value) ** 3;
@@ -25,10 +25,12 @@ function easeInCubic(value: number): number {
 }
 
 export class PrizeHatch extends Container {
-  private readonly door: Sprite;
+  private readonly door: PrizeHatchDoor;
   private readonly prize = new Sprite();
+  private readonly floorPrizes = new Container();
   private readonly toyTextures: Readonly<Record<ToyKind, Texture>>;
-  private readonly closedDoorScaleY: number;
+  private prizeSettled = false;
+  private landing: PrizeLanding | null = null;
 
   constructor(textures: PrizeHatchTextures, toyTextures: Readonly<Record<ToyKind, Texture>>) {
     super();
@@ -41,18 +43,26 @@ export class PrizeHatch extends Container {
 
     this.prize.anchor.set(0.5, 1);
     this.prize.visible = false;
+    this.floorPrizes.sortableChildren = true;
 
-    this.door = new Sprite(textures.door);
-    this.door.anchor.set(0.5, 0);
-    this.door.position.y = DOOR_TOP;
-    this.door.width = DOOR_WIDTH;
-    this.door.height = DOOR_HEIGHT;
-    this.closedDoorScaleY = this.door.scale.y;
+    const prizeMask = new Graphics()
+      .roundRect(-116, -62, 232, 137, 14)
+      .rect(-FLOOR_MASK_HALF_WIDTH, FLOOR_VISIBLE_FROM_Y, FLOOR_MASK_HALF_WIDTH * 2, 300)
+      .fill(0xffffff);
+    const floorMask = new Graphics()
+      .rect(-FLOOR_MASK_HALF_WIDTH, FLOOR_VISIBLE_FROM_Y, FLOOR_MASK_HALF_WIDTH * 2, 300)
+      .fill(0xffffff);
+    this.prize.mask = prizeMask;
+    this.floorPrizes.mask = floorMask;
 
-    this.addChild(frame, this.prize, this.door);
+    this.door = new PrizeHatchDoor(textures.door);
+
+    this.addChild(frame, this.prize, this.door, this.floorPrizes, prizeMask, floorMask);
   }
 
   showPrize(kind: ToyKind): void {
+    this.prizeSettled = false;
+    this.landing = choosePrizeLanding(this.floorPrizes.children);
     const texture = this.toyTextures[kind];
     this.prize.texture = texture;
     this.prize.scale.set(TOY_SIZE / Math.max(texture.width, texture.height));
@@ -68,24 +78,44 @@ export class PrizeHatch extends Container {
     const opening = easeOutCubic(clamp(normalized / 0.2, 0, 1));
     const closing = easeInCubic(clamp((normalized - 0.76) / 0.24, 0, 1));
     const doorOpen = opening * (1 - closing);
-    this.door.scale.y = this.closedDoorScaleY * (1 - doorOpen * 0.92);
+    this.door.setOpen(doorOpen);
 
-    if (!this.prize.visible) return;
+    if (!this.prize.visible || !this.landing) return;
 
-    const fall = easeInCubic(clamp((normalized - 0.16) / 0.62, 0, 1));
-    const landing = clamp((normalized - 0.78) / 0.14, 0, 1);
-    const bounce = Math.sin(landing * Math.PI) * 16;
+    const fall = easeInCubic(clamp((normalized - 0.16) / 0.61, 0, 1));
+    const roll = easeOutCubic(clamp((normalized - 0.73) / 0.27, 0, 1));
+    const entryX = this.landing.x * 0.35;
     this.prize.position.set(
-      Math.sin(fall * Math.PI) * 10,
-      TOY_START_Y + (TOY_FLOOR_Y - TOY_START_Y) * fall - bounce,
+      entryX * fall + (this.landing.x - entryX) * roll,
+      TOY_START_Y + (this.landing.y - TOY_START_Y) * fall - Math.sin(roll * Math.PI) * 8,
     );
-    this.prize.rotation = -0.1 + fall * 0.48 - Math.sin(landing * Math.PI) * 0.14;
-    this.prize.alpha = normalized < 0.16 ? 0 : normalized > 0.94 ? (1 - normalized) / 0.06 : 1;
+    const rollTilt = Math.sin(roll * Math.PI) * Math.sign(this.landing.x) * 0.25;
+    this.prize.rotation = -0.1 + (this.landing.rotation + 0.1) * roll + rollTilt;
+    this.prize.alpha = normalized < 0.16 ? 0 : 1;
+
+    if (normalized === 1 && !this.prizeSettled) {
+      const settledPrize = new Sprite(this.prize.texture);
+      settledPrize.anchor.set(0.5, 1);
+      settledPrize.scale.copyFrom(this.prize.scale);
+      settledPrize.position.copyFrom(this.prize.position);
+      settledPrize.rotation = this.prize.rotation;
+      settledPrize.zIndex = settledPrize.y;
+      this.floorPrizes.addChild(settledPrize);
+      this.prizeSettled = true;
+      this.prize.visible = false;
+    }
   }
 
   hidePrize(): void {
     this.prize.visible = false;
     this.prize.alpha = 0;
-    this.door.scale.y = this.closedDoorScaleY;
+    this.door.setOpen(0);
+  }
+
+  reset(): void {
+    this.floorPrizes.removeChildren().forEach((prize) => prize.destroy());
+    this.prizeSettled = false;
+    this.landing = null;
+    this.hidePrize();
   }
 }

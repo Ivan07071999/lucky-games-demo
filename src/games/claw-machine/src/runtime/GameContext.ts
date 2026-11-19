@@ -18,10 +18,12 @@ export class GameContext {
   private readonly input: InputController;
   private readonly phases: PhaseManager<ClawPhaseName, typeof clawPhaseTransitions>;
   private readonly scene: ClawSceneMotionView & Partial<ClawHudView & ClawPrizeView>;
+  private running: Promise<void> | null = null;
 
   constructor(
     application: Application,
     scene: ClawSceneMotionView & Partial<ClawHudView & ClawPrizeView>,
+    onReset: () => void = () => undefined,
   ) {
     this.scene = scene;
     const field = new ToyField(CLAW_MACHINE_CONFIG.gameplay);
@@ -35,6 +37,7 @@ export class GameContext {
     });
     scene.setHudActionHandlers?.({
       onDrop: () => this.input.requestDrop(),
+      onReset,
       onDirectionPress: (direction) => this.input.pressDirection(direction),
       onDirectionRelease: (direction) => this.input.releaseDirection(direction),
       onJoystickMove: (direction) => this.input.setJoystickDirection(direction),
@@ -56,13 +59,14 @@ export class GameContext {
   start(): void {
     this.claw.start();
     this.input.start();
-    void this.phases.start().catch((error: unknown) => {
+    this.running = this.phases.start().catch((error: unknown) => {
       console.error('Claw machine flow failed', error);
     });
   }
 
-  stop(): void {
+  stop(): Promise<void> {
     this.phases.stop();
+    return this.running ?? Promise.resolve();
   }
 
   private readonly updateHud = (): void => {

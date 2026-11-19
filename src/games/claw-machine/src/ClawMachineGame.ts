@@ -10,6 +10,7 @@ export class ClawMachineGame {
   private scene: MainScene | null = null;
   private context: GameContext | null = null;
   private stopped = false;
+  private resetting = false;
 
   async start(container: HTMLElement): Promise<void> {
     try {
@@ -96,13 +97,13 @@ export class ClawMachineGame {
     this.scene = scene;
     application.renderer.on('resize', this.resizeScene);
     this.resizeScene();
-    this.context = new GameContext(application, scene);
+    this.context = new GameContext(application, scene, this.requestReset);
     this.context.start();
   }
 
   stop(): void {
     this.stopped = true;
-    this.context?.stop();
+    void this.context?.stop();
     this.context = null;
     this.application?.renderer.off('resize', this.resizeScene);
     this.application?.destroy(true, { children: true });
@@ -115,4 +116,28 @@ export class ClawMachineGame {
     if (!this.application || !this.scene) return;
     this.scene.resize(this.application.screen.width, this.application.screen.height);
   };
+
+  private readonly requestReset = (): void => {
+    if (this.resetting || this.stopped) return;
+    void this.resetSession().catch((error: unknown) => {
+      console.error('Failed to reset claw machine', error);
+    });
+  };
+
+  private async resetSession(): Promise<void> {
+    const previous = this.context;
+    this.context = null;
+    this.resetting = true;
+
+    try {
+      await previous?.stop();
+      if (this.stopped || !this.application || !this.scene) return;
+
+      this.scene.reset();
+      this.context = new GameContext(this.application, this.scene, this.requestReset);
+      this.context.start();
+    } finally {
+      this.resetting = false;
+    }
+  }
 }

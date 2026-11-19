@@ -16,11 +16,15 @@ const PIVOT_Y = 2;
 const TRAVEL_X = 21;
 const TRAVEL_Y = 12;
 const DEAD_ZONE = 0.12;
-const LEVER_TILT = 0.12;
+const LEVER_TILT = 0.2;
+const LEVER_DEPTH_SCALE = 0.1;
+const LEVER_WIDTH = 34;
+const LEVER_HEIGHT = 84;
 
 export class Joystick extends Container {
-  private readonly handle = new Container();
+  private readonly lever: Sprite;
   private readonly hitTarget = new Graphics();
+  private readonly neutralLeverScale: { x: number; y: number };
   private directionHandler: DirectionHandler | null = null;
   private activePointerId: number | null = null;
   private dragOffset = { x: 0, y: 0 };
@@ -33,10 +37,15 @@ export class Joystick extends Container {
     gate.width = 115;
     gate.height = 52.5;
 
-    const lever = new Sprite(textures.lever);
-    lever.anchor.set(0.5, 1);
-    lever.width = 30;
-    lever.height = 75;
+    this.lever = new Sprite(textures.lever);
+    this.lever.anchor.set(0.5, 1);
+    this.lever.position.set(0, PIVOT_Y);
+    this.lever.width = LEVER_WIDTH;
+    this.lever.height = LEVER_HEIGHT;
+    this.neutralLeverScale = {
+      x: this.lever.scale.x,
+      y: this.lever.scale.y,
+    };
 
     this.hitTarget.roundRect(-44, -80, 88, 95, 32).fill({ color: 0xffffff, alpha: 0.001 });
     this.hitTarget.eventMode = 'none';
@@ -47,10 +56,9 @@ export class Joystick extends Container {
     this.hitTarget.on('pointerupoutside', this.endDrag);
     this.hitTarget.on('pointercancel', this.endDrag);
 
-    this.handle.position.set(0, PIVOT_Y);
-    this.handle.addChild(lever, this.hitTarget);
-    this.addChild(gate, this.handle);
+    this.addChild(gate, this.lever, this.hitTarget);
     this.alpha = 0.72;
+    this.scale.set(1.2);
   }
 
   setDirectionHandler(handler: DirectionHandler | null): void {
@@ -70,8 +78,8 @@ export class Joystick extends Container {
     const pointer = this.toLocal(event.global);
     this.activePointerId = event.pointerId;
     this.dragOffset = {
-      x: pointer.x - this.handle.x,
-      y: pointer.y - this.handle.y,
+      x: pointer.x,
+      y: pointer.y - PIVOT_Y,
     };
     this.hitTarget.cursor = 'grabbing';
     event.stopPropagation();
@@ -90,8 +98,11 @@ export class Joystick extends Container {
     const active = Math.hypot(normalizedX, normalizedY) >= DEAD_ZONE;
     const direction = active ? { x: normalizedX, y: normalizedY } : { x: 0, y: 0 };
 
-    this.handle.position.set(direction.x * TRAVEL_X, PIVOT_Y + direction.y * TRAVEL_Y);
-    this.handle.rotation = direction.x * LEVER_TILT;
+    this.lever.rotation = direction.x * LEVER_TILT;
+    this.lever.scale.set(
+      this.neutralLeverScale.x,
+      this.neutralLeverScale.y * (1 - direction.y * LEVER_DEPTH_SCALE),
+    );
     this.directionHandler?.(direction);
   };
 
@@ -104,8 +115,8 @@ export class Joystick extends Container {
 
   private resetHandle(): void {
     this.activePointerId = null;
-    this.handle.position.set(0, PIVOT_Y);
-    this.handle.rotation = 0;
+    this.lever.rotation = 0;
+    this.lever.scale.set(this.neutralLeverScale.x, this.neutralLeverScale.y);
     this.directionHandler?.({ x: 0, y: 0 });
   }
 }

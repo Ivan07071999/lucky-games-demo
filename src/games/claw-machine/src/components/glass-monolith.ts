@@ -18,6 +18,8 @@ function panel(texture: Texture, layout: typeof FRONT): Sprite {
 }
 
 export class GlassMonolith extends Container {
+  readonly sideOverlay = new Container();
+
   constructor(textures: GlassTextures) {
     super();
     const floorVoid = new Graphics()
@@ -27,7 +29,9 @@ export class GlassMonolith extends Container {
       .fill({ color: 0x030207, alpha: 0.9 });
     const leftGlass = panel(textures.right, SIDE);
     const frontGlass = panel(textures.front, FRONT);
-    this.addChild(floorVoid, leftGlass, frontGlass);
+    this.addChild(floorVoid, frontGlass);
+    this.sideOverlay.addChild(leftGlass);
     this.scale.set(0.25);
+    this.sideOverlay.scale.set(0.25);
   }
 }

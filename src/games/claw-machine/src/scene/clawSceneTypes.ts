@@ -41,6 +41,7 @@ export type ClawHudViewState = {
 
 export type ClawHudActionHandlers = {
   onDrop?: () => void;
+  onReset?: () => void;
   onDirectionPress?: (direction: ClawMoveDirection) => void;
   onDirectionRelease?: (direction: ClawMoveDirection) => void;
   onJoystickMove?: (direction: ClawDirectionVector) => void;

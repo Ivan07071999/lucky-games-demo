@@ -7,7 +7,7 @@ export type DropButtonTextures = {
 
 type PressHandler = () => void;
 
-const CAP_Y = -10;
+const CAP_Y = -5;
 const PRESSED_OFFSET_Y = 4;
 
 export class DropButton extends Container {
@@ -28,8 +28,8 @@ export class DropButton extends Container {
     this.cap = new Sprite(textures.cap);
     this.cap.anchor.set(0.5);
     this.cap.position.y = CAP_Y;
-    this.cap.width = 80;
-    this.cap.height = 80;
+    this.cap.width = 60;
+    this.cap.height = 40;
 
     this.hitTarget.circle(0, -10, 42).fill({ color: 0xffffff, alpha: 0.001 });
     this.hitTarget.eventMode = 'none';

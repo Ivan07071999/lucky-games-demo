@@ -6,6 +6,7 @@ import { GlassMonolith, type GlassTextures } from '../components/glass-monolith'
 import { Joystick, type JoystickTextures } from '../components/joystick';
 import { MachineCabinet, type MachineTextures } from '../components/machine-cabinet';
 import { PrizeHatch, type PrizeHatchTextures } from '../components/prize-hatch';
+import { ResetButton } from '../components/reset-button';
 import { ToySprite } from '../components/toy';
 import { TransparentSideGlass } from '../components/transparent-side-glass';
 import { CLAW_MACHINE_CONFIG, type ToyKind } from '../config';
@@ -25,11 +26,13 @@ const MACHINE_ART_WIDTH = 670;
 const MACHINE_ART_HEIGHT = 1357;
 const MACHINE_MARGIN = 16;
 const MACHINE_SCALE = 0.85;
-const MACHINE_VERTICAL_OFFSET = 0.08;
+const MACHINE_VERTICAL_OFFSET = -0.0225;
 const CONNECTOR_CEILING_Y = -420;
 const JOYSTICK_POSITION = { x: 180, y: 280 } as const;
 const DROP_BUTTON_POSITION = { x: 0, y: 280 } as const;
+const RESET_BUTTON_POSITION = { x: 90, y: 280 } as const;
 const PRIZE_HATCH_POSITION = { x: 80, y: 485 } as const;
+const GLASS_MONOLITH_POSITION = { x: 175, y: 135 } as const;
 
 export class MainScene
   extends Container
@@ -40,6 +43,7 @@ export class MainScene
   private readonly claw: Claw;
   private readonly joystick: Joystick;
   private readonly dropButton: DropButton;
+  private readonly resetButton: ResetButton;
   private readonly prizeHatch: PrizeHatch;
   private readonly toyLayer = new Container();
   private readonly frontToyLayer = new Container();
@@ -68,7 +72,8 @@ export class MainScene
     this.frontToyLayer.sortableChildren = true;
 
     const glassMonolith = new GlassMonolith(glassTextures);
-    glassMonolith.position.set(175, 135);
+    glassMonolith.position.set(GLASS_MONOLITH_POSITION.x, GLASS_MONOLITH_POSITION.y);
+    glassMonolith.sideOverlay.position.set(GLASS_MONOLITH_POSITION.x, GLASS_MONOLITH_POSITION.y);
     const frontGlass = new FrontGlass(frontGlassTexture);
     const transparentSideGlass = new TransparentSideGlass(sideGlassTexture);
 
@@ -77,6 +82,8 @@ export class MainScene
     this.joystick.position.set(JOYSTICK_POSITION.x, JOYSTICK_POSITION.y);
     this.dropButton = new DropButton(dropButtonTextures);
     this.dropButton.position.set(DROP_BUTTON_POSITION.x, DROP_BUTTON_POSITION.y);
+    this.resetButton = new ResetButton();
+    this.resetButton.position.set(RESET_BUTTON_POSITION.x, RESET_BUTTON_POSITION.y);
     this.prizeHatch = new PrizeHatch(prizeHatchTextures, toyTextures);
     this.prizeHatch.position.set(PRIZE_HATCH_POSITION.x, PRIZE_HATCH_POSITION.y);
 
@@ -90,8 +97,10 @@ export class MainScene
       transparentSideGlass,
       frontGlass,
       this.frontToyLayer,
+      glassMonolith.sideOverlay,
       this.prizeHatch,
       this.dropButton,
+      this.resetButton,
       this.joystick,
     );
     this.addChild(this.background, this.cabinet);
@@ -109,6 +118,13 @@ export class MainScene
   setHudActionHandlers(handlers: ClawHudActionHandlers): void {
     this.joystick.setDirectionHandler(handlers.onJoystickMove ?? null);
     this.dropButton.setPressHandler(handlers.onDrop ?? null);
+    this.resetButton.setResetHandler(handlers.onReset ?? null);
+  }
+
+  reset(): void {
+    this.prizeHatch.reset();
+    this.dropButton.setEnabled(false);
+    this.joystick.setEnabled(false);
   }
 
   updateHud(state: ClawHudViewState): void {
