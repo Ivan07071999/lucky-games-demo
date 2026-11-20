@@ -5,7 +5,6 @@ export type GlassTextures = {
   right: Texture;
 };
 
-// Боковая панель стоит за передним стеклом и уходит в глубину вправо.
 const FRONT = { x: -281, y: -475, width: 498, height: 680 };
 const SIDE = { x: -265, y: -400, width: 170, height: 760 };
 

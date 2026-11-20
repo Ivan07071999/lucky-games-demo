@@ -2,6 +2,7 @@ import { Assets, type Texture } from 'pixi.js';
 import type { ClawAssetKey } from './ClawAssetKey';
 import { CLAW_IMAGE_BUNDLE, registerClawAssets } from './registerClawAssets';
 
+// The bundle is shared by all game instances, so it stays loaded until the last one releases it.
 let users = 0;
 let loading: Promise<void> | null = null;
 let unloading: Promise<void> | null = null;
@@ -25,10 +26,8 @@ function releaseBundle(): void {
   const finishedLoading = loading;
   loading = null;
   const pending = finishedLoading
-    .then(
-      () => Assets.unloadBundle(CLAW_IMAGE_BUNDLE),
-      () => undefined,
-    )
+    .catch(() => undefined)
+    .then(() => Assets.unloadBundle(CLAW_IMAGE_BUNDLE))
     .catch((error: unknown) => {
       console.warn('Failed to unload claw machine images', error);
     })

@@ -1,5 +1,5 @@
 import { CLAW_MACHINE_CONFIG } from '../config';
-import type { ClawController } from '../controllers/ClawController';
+import type { ClawController } from '../controllers/claw-controller/ClawController';
 import { ClawPhaseName, type Phase } from '../fsm';
 
 export function createReturningPhase(
@@ -10,8 +10,7 @@ export function createReturningPhase(
     enter: async (signal) => {
       const { gameplay, presentation } = CLAW_MACHINE_CONFIG;
       await claw.animateTo(gameplay.clawHome, presentation.phaseDurationsMs.returning, signal);
-      claw.rig.setOpen(true);
-      claw.render();
+      claw.openClaw();
       return ClawPhaseName.idle;
     },
   };

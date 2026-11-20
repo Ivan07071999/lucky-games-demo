@@ -16,7 +16,6 @@ export class PrizeHatchDoor extends Sprite {
   setOpen(amount: number): void {
     const foreshortening = 1 - (1 - MIN_FORESHORTENING) * amount;
 
-    // Верхняя кромка остаётся на шарнире, а нижняя поднимается строго вверх без наклона.
     this.position.set(0, TOP_Y);
     this.rotation = 0;
     this.scale.set(

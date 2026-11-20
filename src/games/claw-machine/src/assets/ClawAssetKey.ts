@@ -19,7 +19,6 @@ export const ClawAssetKey = {
   sideGlass: 'claw.sideGlass',
   glassFront: 'claw.glassFront',
   glassRight: 'claw.glassRight',
-  prizeChute: 'claw.prizeChute',
   prizeHatchFrame: 'claw.prizeHatchFrame',
   prizeHatchDoor: 'claw.prizeHatchDoor',
   toyFrankenstein: 'claw.toyFrankenstein',

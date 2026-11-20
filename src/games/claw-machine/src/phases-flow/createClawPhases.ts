@@ -1,4 +1,4 @@
-import type { ClawController } from '../controllers/ClawController';
+import type { ClawController } from '../controllers/claw-controller/ClawController';
 import type { PrizeController } from '../controllers/PrizeController';
 import type { ClawGameEvents } from '../events/GameEvents';
 import type { GameEmitter } from '../events/GameEmitter';

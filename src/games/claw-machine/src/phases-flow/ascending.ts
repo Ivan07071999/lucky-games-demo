@@ -1,5 +1,5 @@
 import { CLAW_MACHINE_CONFIG } from '../config';
-import type { ClawController } from '../controllers/ClawController';
+import type { ClawController } from '../controllers/claw-controller/ClawController';
 import { ClawPhaseName, type Phase } from '../fsm';
 
 export function createAscendingPhase(

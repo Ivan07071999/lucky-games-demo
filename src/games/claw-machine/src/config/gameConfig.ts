@@ -1,15 +1,12 @@
 import type { Circle, Rect, Vec2 } from './geometry';
 import { TOY_LAYOUT, type ToySpawnDefinition } from './toyLayout';
 
-/** Границы и геометрия, влияющие на правила захвата (не зависят от FPS и анимации). */
 export interface ClawMachineGameplayConfig {
   readonly playArea: Rect;
-  /** Безопасный отступ от краёв для центра клешни. */
   readonly clawTravelBounds: Rect;
   readonly clawHome: Vec2;
   readonly chute: Rect;
   readonly toyFloorLeftX: number;
-  /** Отступ центра игрушки от стекла с учётом размера её спрайта. */
   readonly toyGlassClearance: number;
   readonly grabSuccessChance: number;
   readonly transportSlipChance: number;
@@ -20,7 +17,6 @@ export interface ClawMachineGameplayConfig {
   readonly initialToys: readonly ToySpawnDefinition[];
 }
 
-/** Длительности фаз и скорость — только для показа; не меняют исход захвата. */
 export interface ClawMachinePresentationConfig {
   readonly clawMoveSpeedUnitsPerSecond: number;
   readonly clawAccelerationUnitsPerSecondSquared: number;

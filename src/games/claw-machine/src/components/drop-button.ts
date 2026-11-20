@@ -7,8 +7,12 @@ export type DropButtonTextures = {
 
 type PressHandler = () => void;
 
-const CAP_Y = -5;
-const PRESSED_OFFSET_Y = 4;
+const DROP_BUTTON_LAYOUT = {
+  base: { width: 126, height: 62 },
+  cap: { x: 0, y: -5, width: 60, height: 40 },
+  hitArea: { x: 0, y: -10, radius: 42 },
+  pressedOffsetY: 4,
+} as const;
 
 export class DropButton extends Container {
   private readonly cap: Sprite;
@@ -22,16 +26,22 @@ export class DropButton extends Container {
 
     const base = new Sprite(textures.base);
     base.anchor.set(0.5);
-    base.width = 126;
-    base.height = 62;
+    base.width = DROP_BUTTON_LAYOUT.base.width;
+    base.height = DROP_BUTTON_LAYOUT.base.height;
 
     this.cap = new Sprite(textures.cap);
     this.cap.anchor.set(0.5);
-    this.cap.position.y = CAP_Y;
-    this.cap.width = 60;
-    this.cap.height = 40;
+    this.cap.position.set(DROP_BUTTON_LAYOUT.cap.x, DROP_BUTTON_LAYOUT.cap.y);
+    this.cap.width = DROP_BUTTON_LAYOUT.cap.width;
+    this.cap.height = DROP_BUTTON_LAYOUT.cap.height;
 
-    this.hitTarget.circle(0, -10, 42).fill({ color: 0xffffff, alpha: 0.001 });
+    this.hitTarget
+      .circle(
+        DROP_BUTTON_LAYOUT.hitArea.x,
+        DROP_BUTTON_LAYOUT.hitArea.y,
+        DROP_BUTTON_LAYOUT.hitArea.radius,
+      )
+      .fill({ color: 0xffffff, alpha: 0.001 });
     this.hitTarget.eventMode = 'none';
     this.hitTarget.cursor = 'pointer';
     this.hitTarget.on('pointerdown', this.press);
@@ -59,7 +69,7 @@ export class DropButton extends Container {
     if (!this.enabled || this.activePointerId !== null || event.button !== 0) return;
 
     this.activePointerId = event.pointerId;
-    this.cap.position.y = CAP_Y + PRESSED_OFFSET_Y;
+    this.cap.position.y = DROP_BUTTON_LAYOUT.cap.y + DROP_BUTTON_LAYOUT.pressedOffsetY;
     event.stopPropagation();
   };
 
@@ -78,6 +88,6 @@ export class DropButton extends Container {
 
   private reset(): void {
     this.activePointerId = null;
-    this.cap.position.y = CAP_Y;
+    this.cap.position.y = DROP_BUTTON_LAYOUT.cap.y;
   }
 }

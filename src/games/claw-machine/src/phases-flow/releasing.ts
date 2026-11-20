@@ -1,5 +1,5 @@
 import { CLAW_MACHINE_CONFIG } from '../config';
-import type { ClawController } from '../controllers/ClawController';
+import type { ClawController } from '../controllers/claw-controller/ClawController';
 import { ClawPhaseName, type Phase } from '../fsm';
 import { waitForPhase } from '../fsm/waitForPhase';
 import type { GameStore } from '../stores/GameStore';
@@ -16,7 +16,7 @@ export function createReleasingPhase(
       if (signal.aborted) return ClawPhaseName.presenting;
 
       const toyId = claw.releaseCarriedToy();
-      const toy = toyId ? claw.field.getToy(toyId) : undefined;
+      const toy = toyId ? claw.getToy(toyId) : undefined;
       const outcome = toyId ? await claw.waitForToyOutcome(toyId, signal) : 'settled';
       if (signal.aborted) return ClawPhaseName.presenting;
 

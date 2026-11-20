@@ -1,10 +1,8 @@
-/** Логическая 2D-точка внутри игрового поля (X/Y). */
 export interface Vec2 {
   readonly x: number;
   readonly y: number;
 }
 
-/** Ось-выровненный прямоугольник в логических координатах. */
 export interface Rect {
   readonly x: number;
   readonly y: number;
@@ -12,7 +10,6 @@ export interface Rect {
   readonly height: number;
 }
 
-/** Круг в плоскости X/Y (используется для области захвата и игрушек). */
 export interface Circle {
   readonly center: Vec2;
   readonly radius: number;

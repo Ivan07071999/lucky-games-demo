@@ -23,7 +23,6 @@ export const ClawImageAssets = {
   [ClawAssetKey.sideGlass]: `${root}glass/side_glass_generated.png`,
   [ClawAssetKey.glassFront]: `${root}glass/glass_front_separate.png`,
   [ClawAssetKey.glassRight]: `${root}glass/glass_right_separate.png`,
-  [ClawAssetKey.prizeChute]: `${root}shipment/frize_chute.png`,
   [ClawAssetKey.prizeHatchFrame]: `${root}shipment/prize_hatch_frame.png`,
   [ClawAssetKey.prizeHatchDoor]: `${root}shipment/prize_hatch_door.png`,
   [ClawAssetKey.toyFrankenstein]: `${root}toys/frankenstein.png`,

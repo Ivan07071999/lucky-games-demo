@@ -27,10 +27,10 @@ describe('AssetsController', () => {
     await controller.loadAll();
 
     expect(assets.addBundle).toHaveBeenCalledOnce();
-    expect(assets.addBundle.mock.calls[0]?.[1]).toHaveLength(11);
+    expect(assets.addBundle.mock.calls[0]?.[1]).toHaveLength(27);
     expect(assets.loadBundle).toHaveBeenCalledWith('claw-machine-images');
-    expect(controller.getTexture(ClawAssetKey.prizeChute)).toBe(texture);
-    expect(assets.get).toHaveBeenCalledWith(ClawAssetKey.prizeChute);
+    expect(controller.getTexture(ClawAssetKey.background)).toBe(texture);
+    expect(assets.get).toHaveBeenCalledWith(ClawAssetKey.background);
 
     controller.destroy();
     await vi.waitFor(() => expect(assets.unloadBundle).toHaveBeenCalledOnce());

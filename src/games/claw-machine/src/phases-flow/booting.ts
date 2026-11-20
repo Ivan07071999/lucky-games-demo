@@ -1,4 +1,4 @@
-import type { ClawController } from '../controllers/ClawController';
+import type { ClawController } from '../controllers/claw-controller/ClawController';
 import { ClawPhaseName, type Phase } from '../fsm';
 
 export function createBootingPhase(

@@ -30,8 +30,6 @@ export class Claw extends Container {
 
   constructor(textures: ClawTextures) {
     super();
-
-    // Центр контейнера совпадает с центром корпуса хваталки.
     this.connector = makePart(textures.connector, 362, CONNECTOR_PIVOT_Y);
     this.connector.position.set(0, CONNECTOR_OFFSET_Y);
 

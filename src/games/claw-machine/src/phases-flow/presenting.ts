@@ -1,5 +1,5 @@
 import { CLAW_MACHINE_CONFIG } from '../config';
-import type { ClawController } from '../controllers/ClawController';
+import type { ClawController } from '../controllers/claw-controller/ClawController';
 import type { PrizeController } from '../controllers/PrizeController';
 import type { ClawGameEvents } from '../events/GameEvents';
 import type { GameEmitter } from '../events/GameEmitter';
@@ -19,7 +19,7 @@ export function createPresentingPhase(
     enter: async (signal) => {
       updateHud();
       const result = store.lastRoundResult;
-      const toy = result?.prize ? claw.field.getToy(result.prize.id) : undefined;
+      const toy = result?.prize ? claw.getToy(result.prize.id) : undefined;
       if (toy) {
         await prizeOutput.present(toy.kind, signal);
         if (!signal.aborted && result?.prize && store.commitPrizeDelivery(result.prize)) {

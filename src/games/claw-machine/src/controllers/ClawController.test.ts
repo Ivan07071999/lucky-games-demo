@@ -1,7 +1,7 @@
 import type { Application } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import type { ClawSceneView } from '../scene/clawSceneTypes';
-import { ClawController } from './ClawController';
+import { ClawController } from './claw-controller/ClawController';
 
 describe('ClawController', () => {
   it('accelerates while a direction is held and slows after release', () => {
@@ -22,17 +22,17 @@ describe('ClawController', () => {
     };
 
     controller.start();
-    const start = controller.rig.snapshot().position.x;
+    const start = controller.snapshot().position.x;
     controller.setDirection({ x: 1, y: 0 });
     tick();
-    const first = controller.rig.snapshot().position.x;
+    const first = controller.snapshot().position.x;
     tick();
-    const second = controller.rig.snapshot().position.x;
+    const second = controller.snapshot().position.x;
     expect(second - first).toBeGreaterThan(first - start);
 
     controller.setDirection({ x: 0, y: 0 });
     tick();
-    const third = controller.rig.snapshot().position.x;
+    const third = controller.snapshot().position.x;
     expect(third).toBeGreaterThan(second);
     expect(third - second).toBeLessThan(second - first);
 

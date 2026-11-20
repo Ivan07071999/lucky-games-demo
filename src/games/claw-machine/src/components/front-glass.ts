@@ -1,6 +1,5 @@
 import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
 
-// Размер учитывает прозрачные поля PNG: видимая рамка занимает проём автомата.
 const FRONT_GLASS_LAYOUT = {
   x: 64,
   y: -46,

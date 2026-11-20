@@ -1,6 +1,6 @@
 import type { Application } from 'pixi.js';
 import { CLAW_MACHINE_CONFIG } from '../config';
-import { ClawController } from '../controllers/ClawController';
+import { ClawController } from '../controllers/claw-controller/ClawController';
 import { InputController } from '../controllers/InputController';
 import { PrizeController } from '../controllers/PrizeController';
 import { GameEmitter, type ClawGameEvents } from '../events';

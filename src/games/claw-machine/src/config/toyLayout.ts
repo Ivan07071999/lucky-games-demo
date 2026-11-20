@@ -10,10 +10,6 @@ export interface ToySpawnDefinition {
   readonly behindGlass?: boolean;
 }
 
-// Координаты указаны в логическом пространстве автомата.
-// x — положение слева направо, y — глубина, angle — угол в радианах.
-// initialHeight — высота над дном.
-// behindGlass разрешает игрушке находиться справа за стеклянной панелью.
 export const TOY_LAYOUT: readonly ToySpawnDefinition[] = [
   { id: 'toy-bottom-1', kind: 'frankenstein', x: 0, y: 180, angle: -0.2 },
   { id: 'toy-bottom-2', kind: 'ghost', x: 80, y: 280, angle: 0 },
