@@ -1,7 +1,7 @@
-import { Container, Graphics, Sprite, type Texture } from 'pixi.js';
+import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
 import { clamp, type ToyKind } from '../config';
 import { PrizeHatchDoor } from './prize-hatch-door';
-import { choosePrizeLanding, type PrizeLanding } from './prize-pile';
+import { choosePrizeLanding, PRIZE_FLOOR_Y, PRIZE_MAX_X, type PrizeLanding } from './prize-pile';
 
 export type PrizeHatchTextures = {
   frame: Texture;
@@ -11,10 +11,15 @@ export type PrizeHatchTextures = {
 const HATCH_SCALE = 2;
 const FRAME_WIDTH = 164 * HATCH_SCALE;
 const FRAME_HEIGHT = 118 * HATCH_SCALE;
+const TOP_FRAME_HEIGHT_RATIO = 0.23;
 const TOY_SIZE = 120;
-const TOY_START_Y = 22;
-const FLOOR_VISIBLE_FROM_Y = 76;
-const FLOOR_MASK_HALF_WIDTH = 340;
+const TOY_START_Y = 58;
+
+// Габариты выпавших игрушек относительно центра люка, включая их поворот.
+export const PRIZE_FLOOR_BOUNDS = {
+  right: PRIZE_MAX_X + TOY_SIZE * 0.65,
+  bottom: PRIZE_FLOOR_Y + 6 + TOY_SIZE * 0.2,
+} as const;
 
 function easeOutCubic(value: number): number {
   return 1 - (1 - value) ** 3;
@@ -22,6 +27,23 @@ function easeOutCubic(value: number): number {
 
 function easeInCubic(value: number): number {
   return value ** 3;
+}
+
+function createTopFrame(frameTexture: Texture): Sprite {
+  const sourceFrame = frameTexture.frame;
+  const cropHeight = sourceFrame.height * TOP_FRAME_HEIGHT_RATIO;
+  const texture = new Texture({
+    source: frameTexture.source,
+    frame: new Rectangle(sourceFrame.x, sourceFrame.y, sourceFrame.width, cropHeight),
+  });
+  const topFrame = new Sprite(texture);
+
+  topFrame.anchor.set(0.5, 0);
+  topFrame.position.y = -FRAME_HEIGHT / 2;
+  topFrame.width = FRAME_WIDTH;
+  topFrame.height = FRAME_HEIGHT * TOP_FRAME_HEIGHT_RATIO;
+
+  return topFrame;
 }
 
 export class PrizeHatch extends Container {
@@ -40,24 +62,15 @@ export class PrizeHatch extends Container {
     frame.anchor.set(0.5);
     frame.width = FRAME_WIDTH;
     frame.height = FRAME_HEIGHT;
+    const topFrame = createTopFrame(textures.frame);
 
     this.prize.anchor.set(0.5, 1);
     this.prize.visible = false;
     this.floorPrizes.sortableChildren = true;
 
-    const prizeMask = new Graphics()
-      .roundRect(-116, -62, 232, 137, 14)
-      .rect(-FLOOR_MASK_HALF_WIDTH, FLOOR_VISIBLE_FROM_Y, FLOOR_MASK_HALF_WIDTH * 2, 300)
-      .fill(0xffffff);
-    const floorMask = new Graphics()
-      .rect(-FLOOR_MASK_HALF_WIDTH, FLOOR_VISIBLE_FROM_Y, FLOOR_MASK_HALF_WIDTH * 2, 300)
-      .fill(0xffffff);
-    this.prize.mask = prizeMask;
-    this.floorPrizes.mask = floorMask;
-
     this.door = new PrizeHatchDoor(textures.door);
 
-    this.addChild(frame, this.prize, this.door, this.floorPrizes, prizeMask, floorMask);
+    this.addChild(frame, this.prize, this.floorPrizes, topFrame, this.door);
   }
 
   showPrize(kind: ToyKind): void {

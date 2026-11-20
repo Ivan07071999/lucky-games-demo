@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle, Text } from 'pixi.js';
+import { Container, Rectangle, Text } from 'pixi.js';
 
 export class ResetButton extends Container {
   private onReset: (() => void) | null = null;
@@ -6,10 +6,6 @@ export class ResetButton extends Container {
   constructor() {
     super();
 
-    const background = new Graphics()
-      .roundRect(-45, -21, 90, 42, 9)
-      .fill(0x351e2d)
-      .stroke({ color: 0x9b696b, width: 2 });
     const label = new Text({
       text: 'RESET',
       style: {
@@ -23,7 +19,7 @@ export class ResetButton extends Container {
     label.anchor.set(0.5);
     label.position.y = -1;
 
-    this.addChild(background, label);
+    this.addChild(label);
     this.eventMode = 'static';
     this.cursor = 'pointer';
     this.hitArea = new Rectangle(-48, -24, 96, 48);

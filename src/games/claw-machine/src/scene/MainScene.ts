@@ -5,7 +5,7 @@ import { FrontGlass } from '../components/front-glass';
 import { GlassMonolith, type GlassTextures } from '../components/glass-monolith';
 import { Joystick, type JoystickTextures } from '../components/joystick';
 import { MachineCabinet, type MachineTextures } from '../components/machine-cabinet';
-import { PrizeHatch, type PrizeHatchTextures } from '../components/prize-hatch';
+import { PrizeHatch, PRIZE_FLOOR_BOUNDS, type PrizeHatchTextures } from '../components/prize-hatch';
 import { ResetButton } from '../components/reset-button';
 import { ToySprite } from '../components/toy';
 import { TransparentSideGlass } from '../components/transparent-side-glass';
@@ -24,13 +24,16 @@ import type {
 // Габариты собранного автомата в локальных координатах.
 const MACHINE_ART_WIDTH = 670;
 const MACHINE_ART_HEIGHT = 1357;
-const MACHINE_MARGIN = 16;
+const MACHINE_MARGIN = -25;
 const MACHINE_SCALE = 0.85;
-const MACHINE_VERTICAL_OFFSET = -0.0225;
+const MACHINE_VERTICAL_OFFSET = 0.015;
+const MACHINE_TOP_Y = -715;
+const SCENE_TOP_MARGIN = 20;
+const PRIZE_SCREEN_BOTTOM_MARGIN = 4;
 const CONNECTOR_CEILING_Y = -420;
 const JOYSTICK_POSITION = { x: 180, y: 280 } as const;
 const DROP_BUTTON_POSITION = { x: 0, y: 280 } as const;
-const RESET_BUTTON_POSITION = { x: 90, y: 280 } as const;
+const RESET_BUTTON_POSITION = { x: 180, y: -450 } as const;
 const PRIZE_HATCH_POSITION = { x: 80, y: 485 } as const;
 const GLASS_MONOLITH_POSITION = { x: 175, y: 135 } as const;
 
@@ -100,9 +103,10 @@ export class MainScene
       glassMonolith.sideOverlay,
       this.prizeHatch,
       this.dropButton,
-      this.resetButton,
       this.joystick,
     );
+    // Кнопка должна оставаться видимой поверх крыши корпуса.
+    this.cabinet.addChild(this.resetButton);
     this.addChild(this.background, this.cabinet);
   }
 
@@ -190,12 +194,21 @@ export class MainScene
     this.background.scale.set(scale);
     this.background.position.set(width / 2, height / 2);
 
-    const machineScale =
+    const availableHeight = Math.max(1, height - SCENE_TOP_MARGIN - PRIZE_SCREEN_BOTTOM_MARGIN);
+    const prizeBottomY = PRIZE_HATCH_POSITION.y + PRIZE_FLOOR_BOUNDS.bottom;
+    const prizeRightX = PRIZE_HATCH_POSITION.x + PRIZE_FLOOR_BOUNDS.right;
+    const machineScale = Math.min(
       Math.min(
         Math.max(1, width - MACHINE_MARGIN * 2) / MACHINE_ART_WIDTH,
         Math.max(1, height - MACHINE_MARGIN * 2) / MACHINE_ART_HEIGHT,
-      ) * MACHINE_SCALE;
+      ) * MACHINE_SCALE,
+      availableHeight / (prizeBottomY - MACHINE_TOP_Y),
+      Math.max(1, width / 2 - MACHINE_MARGIN) / prizeRightX,
+    );
+    const preferredY = height * (0.55 + MACHINE_VERTICAL_OFFSET);
+    const highestY = SCENE_TOP_MARGIN - MACHINE_TOP_Y * machineScale;
+    const lowestY = height - PRIZE_SCREEN_BOTTOM_MARGIN - prizeBottomY * machineScale;
     this.cabinet.scale.set(machineScale);
-    this.cabinet.position.set(width / 2, height * (0.5 + MACHINE_VERTICAL_OFFSET));
+    this.cabinet.position.set(width / 2, Math.max(highestY, Math.min(preferredY, lowestY)));
   }
 }

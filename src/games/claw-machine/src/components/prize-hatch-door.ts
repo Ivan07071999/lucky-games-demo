@@ -1,43 +1,27 @@
-import { PerspectiveMesh, type Texture } from 'pixi.js';
+import { Sprite, type Texture } from 'pixi.js';
 
 const HALF_WIDTH = 122;
 const TOP_Y = -70;
 const BOTTOM_Y = 76;
-const MAX_OPEN_ANGLE = Math.PI * 0.43;
-const OUTWARD_DEPTH = 26;
-const PERSPECTIVE_WIDTH = 0.18;
+const MIN_FORESHORTENING = 0.18;
 
-export class PrizeHatchDoor extends PerspectiveMesh {
+export class PrizeHatchDoor extends Sprite {
   constructor(texture: Texture) {
-    super({
-      texture,
-      verticesX: 8,
-      verticesY: 8,
-      x0: -HALF_WIDTH,
-      y0: TOP_Y,
-      x1: HALF_WIDTH,
-      y1: TOP_Y,
-      x2: HALF_WIDTH,
-      y2: BOTTOM_Y,
-      x3: -HALF_WIDTH,
-      y3: BOTTOM_Y,
-    });
+    super(texture);
+    this.anchor.set(0.5, 0);
+    this.position.y = TOP_Y;
+    this.scale.set((HALF_WIDTH * 2) / texture.width, (BOTTOM_Y - TOP_Y) / texture.height);
   }
 
   setOpen(amount: number): void {
-    const angle = amount * MAX_OPEN_ANGLE;
-    const bottomY = TOP_Y + (BOTTOM_Y - TOP_Y) * Math.cos(angle) + OUTWARD_DEPTH * Math.sin(angle);
-    const bottomHalfWidth = HALF_WIDTH * (1 + PERSPECTIVE_WIDTH * Math.sin(angle));
+    const foreshortening = 1 - (1 - MIN_FORESHORTENING) * amount;
 
-    this.setCorners(
-      -HALF_WIDTH,
-      TOP_Y,
-      HALF_WIDTH,
-      TOP_Y,
-      bottomHalfWidth,
-      bottomY,
-      -bottomHalfWidth,
-      bottomY,
+    // Верхняя кромка остаётся на шарнире, а нижняя поднимается строго вверх без наклона.
+    this.position.set(0, TOP_Y);
+    this.rotation = 0;
+    this.scale.set(
+      (HALF_WIDTH * 2) / this.texture.width,
+      ((BOTTOM_Y - TOP_Y) / this.texture.height) * foreshortening,
     );
   }
 }
