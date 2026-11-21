@@ -38,8 +38,6 @@ export class GameContext {
     scene.setHudActionHandlers?.({
       onDrop: () => this.input.requestDrop(),
       onReset,
-      onDirectionPress: (direction) => this.input.pressDirection(direction),
-      onDirectionRelease: (direction) => this.input.releaseDirection(direction),
       onJoystickMove: (direction) => this.input.setJoystickDirection(direction),
     });
 
@@ -70,18 +68,9 @@ export class GameContext {
   }
 
   private readonly updateHud = (): void => {
-    const result = this.store.lastRoundResult;
-    const resultText = result
-      ? result.outcome === 'success'
-        ? 'Игрушка поймана!'
-        : 'Промах'
-      : 'Готово к игре';
     this.scene.updateHud?.({
-      score: this.store.deliveredCount,
-      resultText,
       dropEnabled: this.store.canDrop,
       directionsEnabled: this.store.canMove,
-      activeDirection: null,
     });
   };
 }

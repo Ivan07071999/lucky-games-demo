@@ -1,5 +1,3 @@
-export type ClawMoveDirection = 'up' | 'down' | 'left' | 'right';
-
 export type ClawDirectionVector = {
   x: number;
   y: number;
@@ -32,18 +30,13 @@ export type ClawViewState = {
 };
 
 export type ClawHudViewState = {
-  score: number;
-  resultText: string;
   dropEnabled: boolean;
   directionsEnabled: boolean;
-  activeDirection: ClawMoveDirection | null;
 };
 
 export type ClawHudActionHandlers = {
   onDrop?: () => void;
   onReset?: () => void;
-  onDirectionPress?: (direction: ClawMoveDirection) => void;
-  onDirectionRelease?: (direction: ClawMoveDirection) => void;
   onJoystickMove?: (direction: ClawDirectionVector) => void;
 };
 

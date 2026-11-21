@@ -17,9 +17,6 @@ const GUARANTEED_GRAB: GrabAttemptOptions = {
   random: () => 0,
 };
 
-/**
- * Атомарный детерминированный захват: выбор цели → grab в поле → крепление к клешне.
- */
 export function performDeterministicGrab(
   claw: ClawRig,
   field: ToyField,

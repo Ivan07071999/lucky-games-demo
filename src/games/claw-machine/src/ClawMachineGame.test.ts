@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ClawMachineGame } from './ClawMachineGame';
+import { ClawMachineGame } from './application/ClawMachineGame';
 
 const calls = vi.hoisted(() => ({
   loadAll: vi.fn(),

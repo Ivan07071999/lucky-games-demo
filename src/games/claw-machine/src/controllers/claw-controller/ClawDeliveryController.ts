@@ -46,7 +46,7 @@ export class ClawDeliveryController {
     if (!id) return null;
 
     this.effects.resetGlassContact();
-    if (!openClaw) this.rig.setOpen(false);
+    if (!openClaw) this.rig.close();
     if (!this.physics.release(id, position.x, position.y, releaseHeight)) {
       this.field.releaseGrabbed(id);
       return null;

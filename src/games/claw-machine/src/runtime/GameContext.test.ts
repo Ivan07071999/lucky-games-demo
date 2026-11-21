@@ -39,7 +39,7 @@ describe('GameContext', () => {
     await Promise.resolve();
 
     const startX = claw?.x;
-    handlers.onDirectionPress?.('right');
+    handlers.onJoystickMove?.({ x: 1, y: 0 });
     for (const callback of [...callbacks]) callback({ deltaMS: 50 });
     expect(claw?.x).toBeGreaterThan(startX ?? 0);
 

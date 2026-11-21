@@ -2,7 +2,6 @@ import { Assets, type Texture } from 'pixi.js';
 import type { ClawAssetKey } from './ClawAssetKey';
 import { CLAW_IMAGE_BUNDLE, registerClawAssets } from './registerClawAssets';
 
-// The bundle is shared by all game instances, so it stays loaded until the last one releases it.
 let users = 0;
 let loading: Promise<void> | null = null;
 let unloading: Promise<void> | null = null;

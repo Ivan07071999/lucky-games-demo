@@ -59,9 +59,6 @@ export class GameStore implements PhaseSink<ClawPhaseName> {
     this.lastRoundResult = result;
   }
 
-  /**
-   * Учитывает выдачу приза ровно один раз по id. Возвращает false, если приз уже был выдан.
-   */
   commitPrizeDelivery(prize: ClawPrize): boolean {
     if (this.deliveredPrizeIds.has(prize.id)) return false;
 

@@ -13,6 +13,7 @@ export class EventWaiter<Payload> {
   private rejectPromise!: (reason: unknown) => void;
   private unsubscribe = (): void => undefined;
   private timeoutId?: ReturnType<typeof setTimeout>;
+  private started = false;
   private settled = false;
 
   constructor(
@@ -32,12 +33,20 @@ export class EventWaiter<Payload> {
   }
 
   start(): void {
+    if (this.started || this.settled) return;
+    this.started = true;
+
     const { signal, timeoutMs } = this.options;
 
     try {
       this.unsubscribe = this.subscribe(this.handleEvent);
     } catch (error) {
       this.cancel(error);
+      return;
+    }
+
+    if (this.settled) {
+      this.unsubscribe();
       return;
     }
 

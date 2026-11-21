@@ -2,7 +2,6 @@ import { CLAW_MACHINE_CONFIG, type ClawMachineGameplayConfig, type ToyKind } fro
 
 export type ToyState = 'onField' | 'grabbed' | 'falling' | 'delivered';
 
-/** Публичный снимок игрушки; мутации снаружи не влияют на поле. */
 export interface Toy {
   readonly id: string;
   readonly kind: ToyKind;
@@ -19,11 +18,13 @@ interface MutableToy {
   state: ToyState;
 }
 
-export interface DeliverResult {
-  readonly toyId: string;
-  /** true, если приз учтён в этот раз; false, если уже был выдан ранее. */
-  readonly newlyDelivered: boolean;
-}
+export type DeliverResult =
+  | { readonly toyId: string; readonly newlyDelivered: true }
+  | {
+      readonly toyId: string;
+      readonly newlyDelivered: false;
+      readonly reason: 'not_found' | 'already_delivered' | 'invalid_state';
+    };
 
 function snapshotToy(toy: MutableToy): Toy {
   return {
@@ -52,7 +53,11 @@ export class ToyField {
         y: spawn.y,
         state: 'onField' as const,
       }));
+
     for (const toy of seed) {
+      if (this.toys.has(toy.id)) {
+        throw new Error(`ToyField contains duplicate toy id: "${toy.id}"`);
+      }
       this.toys.set(toy.id, { ...toy });
     }
   }
@@ -67,7 +72,7 @@ export class ToyField {
   }
 
   toysAvailableForPickup(): readonly Toy[] {
-    return [...this.toys.values()].filter((t) => t.state === 'onField').map(snapshotToy);
+    return [...this.toys.values()].filter((toy) => toy.state === 'onField').map(snapshotToy);
   }
 
   markGrabbed(toyId: string): boolean {
@@ -94,6 +99,7 @@ export class ToyField {
   moveToy(toyId: string, x: number, y: number): void {
     const toy = this.toys.get(toyId);
     if (!toy || toy.state === 'delivered') return;
+
     toy.x = x;
     toy.y = y;
   }
@@ -101,18 +107,17 @@ export class ToyField {
   deliver(toyId: string): DeliverResult {
     const toy = this.toys.get(toyId);
     if (!toy) {
-      return { toyId, newlyDelivered: false };
+      return { toyId, newlyDelivered: false, reason: 'not_found' };
     }
     if (toy.state === 'delivered') {
-      return { toyId, newlyDelivered: false };
+      return { toyId, newlyDelivered: false, reason: 'already_delivered' };
     }
     if (toy.state !== 'grabbed' && toy.state !== 'falling') {
-      return { toyId, newlyDelivered: false };
+      return { toyId, newlyDelivered: false, reason: 'invalid_state' };
     }
+
     toy.state = 'delivered';
-    if (!this.deliveredOrder.includes(toyId)) {
-      this.deliveredOrder.push(toyId);
-    }
+    this.deliveredOrder.push(toyId);
     return { toyId, newlyDelivered: true };
   }
 

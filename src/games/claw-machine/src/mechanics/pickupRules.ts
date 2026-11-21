@@ -36,10 +36,6 @@ function compareCandidates(a: Toy, b: Toy, clawCenter: Vec2): number {
   return a.id.localeCompare(b.id);
 }
 
-/**
- * Детерминированный выбор игрушки по пересечению области захвата.
- * Клешня должна быть на глубине захвата; иначе приз не выбирается.
- */
 export function resolvePickupTarget(
   claw: ClawRig,
   availableToys: readonly Toy[],

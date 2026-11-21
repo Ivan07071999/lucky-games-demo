@@ -49,7 +49,6 @@ export class InputController {
     this.resetDirection();
   }
 
-  /** Wired from Pixi HUD pointerdown / pointertap on a direction control. */
   pressDirection(direction: HudMoveDirection): void {
     if (!this.started) {
       return;
@@ -59,7 +58,6 @@ export class InputController {
     this.syncDirection();
   }
 
-  /** Wired from Pixi HUD pointerup / pointercancel on a direction control. */
   releaseDirection(direction: HudMoveDirection): void {
     if (!this.started) {
       return;
@@ -69,7 +67,6 @@ export class InputController {
     this.syncDirection();
   }
 
-  /** Wired from Pixi HUD drop control. */
   requestDrop(): void {
     if (this.started) {
       this.onDropRequested();

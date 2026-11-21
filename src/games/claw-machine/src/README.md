@@ -12,7 +12,7 @@
 
 ## Что уже есть
 
-- src/games/claw-machine/src/ClawMachineGame.ts создаёт Pixi Application, добавляет canvas в React-контейнер и уничтожает приложение при остановке.
+- src/games/claw-machine/src/application/ClawMachineGame.ts создаёт Pixi Application, добавляет canvas в React-контейнер и уничтожает приложение при остановке.
 - src/games/claw-machine/src/scene/MainScene.ts показывает фон и автомат со стеклом, подстраивая их под размер экрана.
 - src/react/pages/claw-machine содержит лениво загружаемую страницу, загрузчик и экран ошибки.
 - Карточка Moon ведёт на /games/claw-machine.
@@ -20,7 +20,8 @@
 ## Ответственность слоёв
 
     src/games/claw-machine/src/
-    ├── ClawMachineGame.ts             входная точка для React; создаёт сцену и освобождает ресурсы
+    ├── application/
+    │   └── ClawMachineGame.ts         входная точка игры; управляет запуском и остановкой приложения
     ├── runtime/
     │   └── GameContext.ts            создаёт зависимости и освобождает их в одном порядке
     ├── assets/                        ключи, манифест и загрузка изображений

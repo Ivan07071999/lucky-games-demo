@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ClawMachineGame } from '../../../games/claw-machine/src/ClawMachineGame';
+import { ClawMachineGame } from '../../../games/claw-machine/src/application/ClawMachineGame';
 import { GameLoadError } from '../../shared/ui/GameLoadError';
 import { GameLoadingSpinner } from '../../shared/ui/GameLoadingSpinner';
 

@@ -93,12 +93,12 @@ export class ClawController {
   }
 
   openClaw(): void {
-    this.rig.setOpen(true);
+    this.rig.open();
     this.render();
   }
 
   closeClaw(): void {
-    this.rig.setOpen(false);
+    this.rig.close();
     this.render();
   }
 

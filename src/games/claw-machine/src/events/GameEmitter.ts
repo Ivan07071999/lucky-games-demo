@@ -3,6 +3,7 @@ import { EventWaiter } from './EventWaiter';
 type EventName<Events extends object> = Extract<keyof Events, string>;
 type EventListener<Payload> = (payload: Payload) => void;
 type StoredListener = (payload: unknown) => void;
+type PendingWaiter = { cancel(reason: unknown): void };
 
 type EmitArguments<Payload> = [Payload] extends [void] ? [] : [payload: Payload];
 
@@ -18,7 +19,7 @@ export type WaitForEventOptions<Payload> = EventSubscriptionOptions & {
 export class GameEmitter<Events extends object> {
   private readonly listeners = new Map<EventName<Events>, Set<StoredListener>>();
   private readonly subscriptions = new Set<() => void>();
-  private readonly pendingWaiters = new Set<{ cancel(reason: unknown): void }>();
+  private readonly pendingWaiters = new Set<PendingWaiter>();
   private destroyed = false;
 
   emit<Name extends EventName<Events>>(name: Name, ...args: EmitArguments<Events[Name]>): void {
@@ -104,12 +105,24 @@ export class GameEmitter<Events extends object> {
     this.destroyed = true;
 
     const reason = new Error('GameEmitter has been destroyed');
-    for (const waiter of [...this.pendingWaiters]) waiter.cancel(reason);
-    for (const unsubscribe of [...this.subscriptions]) unsubscribe();
+    this.cancelPendingWaiters(reason);
+    this.unsubscribeAll();
 
     this.listeners.clear();
-    this.subscriptions.clear();
+  }
+
+  private cancelPendingWaiters(reason: unknown): void {
+    for (const waiter of [...this.pendingWaiters]) {
+      waiter.cancel(reason);
+    }
     this.pendingWaiters.clear();
+  }
+
+  private unsubscribeAll(): void {
+    for (const unsubscribe of [...this.subscriptions]) {
+      unsubscribe();
+    }
+    this.subscriptions.clear();
   }
 
   get isDestroyed(): boolean {

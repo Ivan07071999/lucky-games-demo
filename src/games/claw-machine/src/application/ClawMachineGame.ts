@@ -1,8 +1,8 @@
 import { Application } from 'pixi.js';
-import { ClawAssetKey } from './assets/ClawAssetKey';
-import { AssetsController } from './controllers/assets-controller/AssetsController';
-import { GameContext } from './runtime/GameContext';
-import { MainScene } from './scene/MainScene';
+import { ClawAssetKey } from '../assets/ClawAssetKey';
+import { AssetsController } from '../controllers/assets-controller/AssetsController';
+import { GameContext } from '../runtime/GameContext';
+import { MainScene } from '../scene/MainScene';
 
 export class ClawMachineGame {
   private readonly assets = new AssetsController();
@@ -79,18 +79,18 @@ export class ClawMachineGame {
       vampire: this.assets.getTexture(ClawAssetKey.toyVampire),
       zombie: this.assets.getTexture(ClawAssetKey.toyZombie),
     };
-    const scene = new MainScene(
-      this.assets.getTexture(ClawAssetKey.background),
-      machineTextures,
-      this.assets.getTexture(ClawAssetKey.frontGlass),
-      this.assets.getTexture(ClawAssetKey.sideGlass),
-      glassTextures,
-      clawTextures,
-      joystickTextures,
-      dropButtonTextures,
-      prizeHatchTextures,
-      toyTextures,
-    );
+    const scene = new MainScene({
+      background: this.assets.getTexture(ClawAssetKey.background),
+      machine: machineTextures,
+      frontGlass: this.assets.getTexture(ClawAssetKey.frontGlass),
+      sideGlass: this.assets.getTexture(ClawAssetKey.sideGlass),
+      glass: glassTextures,
+      claw: clawTextures,
+      joystick: joystickTextures,
+      dropButton: dropButtonTextures,
+      prizeHatch: prizeHatchTextures,
+      toys: toyTextures,
+    });
     application.stage.addChild(scene);
     container.appendChild(application.canvas);
     this.application = application;

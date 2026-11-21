@@ -1,5 +1,4 @@
 import { CLAW_MACHINE_CONFIG, clamp, type ClawMachineGameplayConfig, type Vec2 } from '../config';
-import type { ToyField } from './ToyField';
 
 export interface ClawPosition {
   readonly x: number;
@@ -12,9 +11,6 @@ export interface ClawRigSnapshot {
   readonly isOpen: boolean;
   readonly carriedToyId: string | null;
 }
-
-export type ResetToHomeResult =
-  { readonly ok: true } | { readonly ok: false; readonly reason: 'carrying_toy' };
 
 export class ClawRig {
   private position: ClawPosition;
@@ -51,8 +47,15 @@ export class ClawRig {
     return this.position.z <= grabDepthZ;
   }
 
-  setOpen(open: boolean): void {
-    this.isOpen = open;
+  open(): void {
+    if (this.carriedToyId !== null) {
+      throw new Error('Cannot open the claw while it is carrying a toy');
+    }
+    this.isOpen = true;
+  }
+
+  close(): void {
+    this.isOpen = false;
   }
 
   moveBy(deltaX: number, deltaY: number): void {
@@ -83,38 +86,6 @@ export class ClawRig {
     this.carriedToyId = null;
     this.isOpen = true;
     return id;
-  }
-
-  /**
-   * Возврат домой без нагрузки. При несомой игрушке отказывает, чтобы не рассинхронизировать ToyField.
-   */
-  resetToHome(): ResetToHomeResult {
-    if (this.carriedToyId !== null) {
-      return { ok: false, reason: 'carrying_toy' };
-    }
-    this.applyHomePosition();
-    this.isOpen = true;
-    return { ok: true };
-  }
-
-  /** Отменяет захват (игрушка снова onField) и возвращает клешню домой. */
-  abortCarryAndResetToHome(field: ToyField): void {
-    const id = this.carriedToyId;
-    if (id !== null) {
-      field.releaseGrabbed(id);
-      this.carriedToyId = null;
-    }
-    this.applyHomePosition();
-    this.isOpen = true;
-  }
-
-  private applyHomePosition(): void {
-    const home = this.gameplay.clawHome;
-    this.position = {
-      x: home.x,
-      y: home.y,
-      z: this.gameplay.zRange.max,
-    };
   }
 
   private clampXY(x: number, y: number): { x: number; y: number } {
