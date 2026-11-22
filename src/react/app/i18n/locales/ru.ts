@@ -16,6 +16,14 @@ const ru = {
       description: 'Страница, которую вы ищете, не существует или была перемещена.',
       backToCatalog: 'Вернуться в каталог',
     },
+    aboutPage: {
+      eyebrow: 'О ПРОЕКТЕ',
+      title: 'Коллекция демо-игр',
+      description:
+        'Lucky Games объединяет демонстрационные игры с разными игровыми механиками и визуальными стилями.',
+      details: 'В каталоге представлены Claw Machine и Crowns of Kemet.',
+      backToGames: 'Вернуться к играм',
+    },
     hero: {
       collection: 'КОЛЛЕКЦИЯ ИГР',
       headlineFirst: 'Найди игру',
@@ -24,23 +32,18 @@ const ru = {
       browseGames: 'Смотреть игры',
     },
     catalog: {
-      eyebrow: 'ВЫБЕРИ СВОЙ МИР',
       title: 'Каталог игр',
       selectHint: 'Выбери карточку, чтобы отметить игру',
       selected: 'Выбрана игра «{{title}}»',
-      searchLabel: 'Поиск игр',
-      searchPlaceholder: 'Найти игру...',
       gameNumber: 'ИГРА {{number}}',
       selectedBadge: 'ВЫБРАНА',
-      notFoundTitle: 'Ничего не найдено',
-      notFoundDescription: 'Попробуй изменить поисковый запрос.',
     },
     games: {
-      moonGarden: {
-        artwork: 'MOON GARDEN',
-        title: 'Лунный сад',
-        description: 'Космическая история о редких созвездиях и тихой магии.',
-        category: 'Космос · Фэнтези',
+      clawMachine: {
+        artwork: 'CLAW MACHINE',
+        title: 'Claw Machine',
+        description: 'Лови игрушки клешнёй и проверь свою ловкость.',
+        category: 'Аркада · Призы',
       },
       goldenTemple: {
         artwork: 'CROWNS OF KEMET',

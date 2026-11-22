@@ -16,6 +16,14 @@ const en = {
       description: 'The page you are looking for does not exist or may have been moved.',
       backToCatalog: 'Back to the catalog',
     },
+    aboutPage: {
+      eyebrow: 'ABOUT THE PROJECT',
+      title: 'A collection of demo games',
+      description:
+        'Lucky Games brings together demo games with distinct gameplay mechanics and visual styles.',
+      details: 'The catalog features Claw Machine and Crowns of Kemet.',
+      backToGames: 'Back to games',
+    },
     hero: {
       collection: 'GAME COLLECTION',
       headlineFirst: 'Find a game',
@@ -24,23 +32,18 @@ const en = {
       browseGames: 'Explore games',
     },
     catalog: {
-      eyebrow: 'CHOOSE YOUR WORLD',
       title: 'Game library',
       selectHint: 'Select a card to choose a game',
       selected: 'Selected: “{{title}}”',
-      searchLabel: 'Search games',
-      searchPlaceholder: 'Find a game...',
       gameNumber: 'GAME {{number}}',
       selectedBadge: 'SELECTED',
-      notFoundTitle: 'No games found',
-      notFoundDescription: 'Try changing your search.',
     },
     games: {
-      moonGarden: {
-        artwork: 'MOON GARDEN',
-        title: 'Moon Garden',
-        description: 'A cosmic tale of rare constellations and quiet magic.',
-        category: 'Space · Fantasy',
+      clawMachine: {
+        artwork: 'CLAW MACHINE',
+        title: 'Claw Machine',
+        description: 'Steer the claw, grab a toy, and test your timing.',
+        category: 'Arcade · Prizes',
       },
       goldenTemple: {
         artwork: 'CROWNS OF KEMET',

@@ -20,6 +20,7 @@ export function GameCard({ game, isSelected, onSelect }: GameCardProps) {
         <GameArtwork
           palette={game.palette}
           image={game.image}
+          imageFit={game.imageFit}
           imageAlt={t(`games.${game.translationKey}.title`)}
           label={t(`games.${game.translationKey}.artwork`)}
         />
@@ -34,17 +35,11 @@ export function GameCard({ game, isSelected, onSelect }: GameCardProps) {
           <ArrowIcon />
         </span>
       </div>
-      <div className="flex items-end justify-between gap-4 px-2 pb-2 pt-5">
+      <div className="flex items-center justify-between gap-4 px-2 pb-2 pt-5">
         <div>
-          <p className="theme-subtle text-[10px] font-bold tracking-[0.15em]">
-            {t(`games.${game.translationKey}.category`)}
-          </p>
-          <h3 className="theme-primary mt-2 text-xl font-semibold tracking-[-0.025em] sm:text-2xl">
+          <h3 className="theme-primary text-xl font-semibold tracking-[-0.025em] sm:text-2xl">
             {t(`games.${game.translationKey}.title`)}
           </h3>
-          <p className="theme-muted mt-2 max-w-sm text-sm leading-5">
-            {t(`games.${game.translationKey}.description`)}
-          </p>
         </div>
         <span
           className={`mb-1 flex size-9 shrink-0 items-center justify-center rounded-full border transition ${isSelected ? 'border-[#c7f36b] bg-[#c7f36b] text-[#11150a]' : 'theme-border theme-muted group-hover:border-[#9ab847] group-hover:text-[#647d2b]'}`}

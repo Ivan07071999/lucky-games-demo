@@ -1,5 +1,4 @@
 import { CatalogBackdrop } from './layout/CatalogBackdrop';
-import { CatalogFooter } from './layout/CatalogFooter';
 import { CatalogHeader } from './layout/CatalogHeader';
 import { GameCatalog } from './components/GameCatalog';
 
@@ -23,7 +22,6 @@ export function CatalogPage({ language, theme, onThemeToggle }: CatalogPageProps
         className="relative z-10 mx-auto max-w-7xl px-5 pb-16 pt-8 sm:px-8 sm:pt-10 lg:px-12 lg:pt-14"
       >
         <GameCatalog />
-        <CatalogFooter />
       </main>
     </div>
   );

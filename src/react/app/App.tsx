@@ -5,6 +5,7 @@ import { useDocumentLanguage } from './hooks/useDocumentLanguage';
 import { useTheme } from './hooks/useTheme';
 import './i18n/i18n';
 import { CatalogPage } from '../pages/catalog';
+import { AboutPage } from '../pages/about/AboutPage';
 import { NotFoundPage } from '../pages/not-found/NotFoundPage';
 import { GameLoadingSpinner } from '../shared/ui/GameLoadingSpinner';
 
@@ -31,6 +32,10 @@ function App() {
       <Route
         path="/"
         element={<CatalogPage language={language} theme={theme} onThemeToggle={toggleTheme} />}
+      />
+      <Route
+        path="/about"
+        element={<AboutPage language={language} theme={theme} onThemeToggle={toggleTheme} />}
       />
       <Route
         path="/games/egypt-slot"

@@ -1,18 +1,21 @@
 export type Game = {
   id: string;
   number: string;
-  translationKey: 'moonGarden' | 'goldenTemple';
+  translationKey: 'clawMachine' | 'goldenTemple';
   palette: 'violet' | 'amber';
   image?: string;
+  imageFit?: 'cover' | 'contain';
   path?: string;
 };
 
 export const games: Game[] = [
   {
-    id: 'moon-garden',
+    id: 'claw-machine',
     number: '01',
-    translationKey: 'moonGarden',
+    translationKey: 'clawMachine',
     palette: 'violet',
+    image: '/claw-assets/claw_machine_preview.png',
+    imageFit: 'contain',
     path: '/games/claw-machine',
   },
   {

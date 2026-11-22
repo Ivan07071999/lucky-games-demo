@@ -3,22 +3,22 @@ import type { Game } from '../model/games';
 type GameArtworkProps = {
   palette: Game['palette'];
   image?: string;
+  imageFit?: Game['imageFit'];
   imageAlt?: string;
   label: string;
 };
 
-export function GameArtwork({ palette, image, imageAlt, label }: GameArtworkProps) {
+export function GameArtwork({ palette, image, imageFit, imageAlt, label }: GameArtworkProps) {
   const violet = palette === 'violet';
-
   return (
     <div
-      className={`relative isolate flex items-center justify-center overflow-hidden rounded-[1.35rem] ${image ? 'aspect-video bg-[#17171a]' : 'h-56 sm:h-64'} ${!image && violet ? 'bg-[radial-gradient(ellipse_at_50%_42%,#8055dc_0%,#39276f_29%,#1c1b38_62%,#151722_100%)]' : ''} ${!image && !violet ? 'bg-[radial-gradient(ellipse_at_50%_38%,#df9a47_0%,#805229_29%,#35251e_62%,#17171a_100%)]' : ''}`}
+      className={`relative isolate flex items-center justify-center overflow-hidden rounded-[1.35rem] ${image ? 'aspect-video bg-[#241018]' : 'h-56 sm:h-64'} ${!image && violet ? 'bg-[radial-gradient(ellipse_at_50%_42%,#8055dc_0%,#39276f_29%,#1c1b38_62%,#151722_100%)]' : ''} ${!image && !violet ? 'bg-[radial-gradient(ellipse_at_50%_38%,#df9a47_0%,#805229_29%,#35251e_62%,#17171a_100%)]' : ''}`}
     >
       {image ? (
         <img
           src={image}
           alt={imageAlt ?? label}
-          className="absolute inset-0 size-full object-cover"
+          className={`absolute inset-0 size-full ${imageFit === 'contain' ? 'object-contain' : 'object-cover'}`}
         />
       ) : (
         <>

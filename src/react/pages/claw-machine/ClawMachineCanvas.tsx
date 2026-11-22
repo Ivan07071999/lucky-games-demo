@@ -49,7 +49,7 @@ export function ClawMachineCanvas() {
         key={restartCount}
         ref={containerRef}
         role="img"
-        aria-label={t('games.moonGarden.title')}
+        aria-label={t('games.clawMachine.title')}
         className="fixed inset-0 h-dvh w-dvw overflow-hidden bg-[#1b1621] [&>canvas]:block [&>canvas]:size-full"
       />
       {isLoading && !hasFatalError && <GameLoadingSpinner label={loading} />}

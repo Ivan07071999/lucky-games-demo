@@ -1,10 +1,4 @@
-import {
-  circlesOverlap,
-  distanceSquared,
-  type Circle,
-  type ClawMachineGameplayConfig,
-  type Vec2,
-} from '../config';
+import { type ClawMachineGameplayConfig, type Vec2 } from '../config';
 import type { ClawRig } from './ClawRig';
 import type { Toy } from './ToyField';
 
@@ -13,23 +7,17 @@ export interface PickupAttemptResult {
   readonly candidates: readonly string[];
 }
 
-function clawGrabCircle(clawCenter: Vec2, gameplay: ClawMachineGameplayConfig): Circle {
-  return {
-    center: clawCenter,
-    radius: gameplay.clawFootprint.radius,
-  };
-}
+const DEPTH_REACH_MULTIPLIER = 2.5;
 
-function toyCircle(toy: Toy, gameplay: ClawMachineGameplayConfig): Circle {
-  return {
-    center: { x: toy.x, y: toy.y },
-    radius: gameplay.toyFootprintRadius,
-  };
+function pickupDistanceSquared(center: Vec2, toy: Toy): number {
+  const dx = center.x - toy.x;
+  const dy = (center.y - toy.y) / DEPTH_REACH_MULTIPLIER;
+  return dx * dx + dy * dy;
 }
 
 function compareCandidates(a: Toy, b: Toy, clawCenter: Vec2): number {
-  const distA = distanceSquared(clawCenter, { x: a.x, y: a.y });
-  const distB = distanceSquared(clawCenter, { x: b.x, y: b.y });
+  const distA = pickupDistanceSquared(clawCenter, a);
+  const distB = pickupDistanceSquared(clawCenter, b);
   if (distA !== distB) {
     return distA - distB;
   }
@@ -54,8 +42,10 @@ export function previewPickupTarget(
   availableToys: readonly Toy[],
   gameplay: ClawMachineGameplayConfig,
 ): PickupAttemptResult {
-  const grab = clawGrabCircle(center, gameplay);
-  const overlapping = availableToys.filter((toy) => circlesOverlap(grab, toyCircle(toy, gameplay)));
+  const reach = gameplay.clawFootprint.radius + gameplay.toyFootprintRadius;
+  const overlapping = availableToys.filter(
+    (toy) => pickupDistanceSquared(center, toy) <= reach * reach,
+  );
 
   if (overlapping.length === 0) {
     return { toyId: null, candidates: [] };
@@ -71,6 +61,6 @@ export function overlapsAnyToy(
   toys: readonly Toy[],
   gameplay: ClawMachineGameplayConfig,
 ): boolean {
-  const grab = clawGrabCircle(clawCenter, gameplay);
-  return toys.some((toy) => circlesOverlap(grab, toyCircle(toy, gameplay)));
+  const reach = gameplay.clawFootprint.radius + gameplay.toyFootprintRadius;
+  return toys.some((toy) => pickupDistanceSquared(clawCenter, toy) <= reach * reach);
 }
