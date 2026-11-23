@@ -57,9 +57,7 @@ export class GameContext {
   start(): void {
     this.claw.start();
     this.input.start();
-    this.running = this.phases.start().catch((error: unknown) => {
-      console.error('Claw machine flow failed', error);
-    });
+    this.running = this.phases.start().catch(() => undefined);
   }
 
   stop(): Promise<void> {

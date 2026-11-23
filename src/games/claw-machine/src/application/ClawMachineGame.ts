@@ -119,9 +119,7 @@ export class ClawMachineGame {
 
   private readonly requestReset = (): void => {
     if (this.resetting || this.stopped) return;
-    void this.resetSession().catch((error: unknown) => {
-      console.error('Failed to reset claw machine', error);
-    });
+    void this.resetSession().catch(() => undefined);
   };
 
   private async resetSession(): Promise<void> {

@@ -27,9 +27,7 @@ function releaseBundle(): void {
   const pending = finishedLoading
     .catch(() => undefined)
     .then(() => Assets.unloadBundle(CLAW_IMAGE_BUNDLE))
-    .catch((error: unknown) => {
-      console.warn('Failed to unload claw machine images', error);
-    })
+    .catch(() => undefined)
     .finally(() => {
       if (unloading === pending) unloading = null;
     });
