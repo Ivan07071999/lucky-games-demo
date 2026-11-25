@@ -1,0 +1,201 @@
+import type { Application } from 'pixi.js';
+
+import { CLAW_MACHINE_CONFIG } from '../../src/config';
+import { ClawController } from '../../src/controllers/claw-controller/ClawController';
+import { PrizeController } from '../../src/controllers/PrizeController';
+import type { ClawGameEvents } from '../../src/events/GameEvents';
+import { GameEmitter } from '../../src/events/GameEmitter';
+import { ClawPhaseName, clawPhaseTransitions, PhaseManager } from '../../src/fsm';
+import type { Toy } from '../../src/mechanics/ToyField';
+import { ToyField } from '../../src/mechanics/ToyField';
+import { createClawPhases } from '../../src/phases-flow/createClawPhases';
+import type {
+  ClawHudViewState,
+  ClawSceneMotionView,
+  ToyKind,
+} from '../../src/scene/clawSceneTypes';
+import { GameStore } from '../../src/stores/GameStore';
+
+export type CycleTimeDriver = {
+  advance(ms: number): Promise<void>;
+};
+
+export type CycleScene = ClawSceneMotionView &
+  Partial<{
+    updateHud(state: ClawHudViewState): void;
+    showPrize(kind: ToyKind): void;
+    setPrizeProgress(progress: number): void;
+    hidePrize(): void;
+  }>;
+
+export type CreateCycleOptions = {
+  random?: () => number;
+  toys?: Toy[];
+  canMove?: () => boolean;
+  driver?: CycleTimeDriver;
+  scene?: CycleScene;
+};
+
+export type CycleHandle = {
+  readonly store: GameStore;
+  readonly events: GameEmitter<ClawGameEvents>;
+  readonly claw: ClawController;
+  readonly prize: PrizeController;
+  readonly manager: PhaseManager<ClawPhaseName, typeof clawPhaseTransitions>;
+  readonly scene: CycleScene;
+  readonly hudStates: ClawHudViewState[];
+  readonly prizePresentation: {
+    shown: ToyKind[];
+    hidden: number;
+    progress: number[];
+  };
+  tick(deltaMS?: number): void;
+  startCycle(): void;
+  drop(): void;
+  abort(): Promise<void>;
+  advanceToPhase(phase: ClawPhaseName, options?: { timeoutMs?: number }): Promise<void>;
+  getListenerCount(): number;
+  run: Promise<void> | null;
+};
+
+function defaultDriver(): CycleTimeDriver {
+  return {
+    advance: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  };
+}
+
+function createTickerHarness() {
+  const callbacks = new Set<(ticker: { deltaMS: number }) => void>();
+  const application = {
+    ticker: {
+      add: (callback: (ticker: { deltaMS: number }) => void) => callbacks.add(callback),
+      remove: (callback: (ticker: { deltaMS: number }) => void) => callbacks.delete(callback),
+    },
+  } as unknown as Application;
+
+  return {
+    application,
+    callbacks,
+    tick(deltaMS: number): void {
+      for (const callback of [...callbacks]) {
+        callback({ deltaMS });
+      }
+    },
+  };
+}
+
+function defaultToyUnderClaw(kind: Toy['kind'] = 'ghost'): Toy {
+  const { clawHome } = CLAW_MACHINE_CONFIG.gameplay;
+  return { id: 'cycle-toy-1', kind, x: clawHome.x, y: clawHome.y, state: 'onField' };
+}
+
+export function createCycleHarness(options: CreateCycleOptions = {}): CycleHandle {
+  const ticker = createTickerHarness();
+  const hudStates: ClawHudViewState[] = [];
+  const prizePresentation = {
+    shown: [] as ToyKind[],
+    hidden: 0,
+    progress: [] as number[],
+  };
+
+  const baseScene: CycleScene = options.scene ?? {
+    updateClaw: () => undefined,
+    updateToys: () => undefined,
+    updateHud: (state) => hudStates.push(state),
+    showPrize: (kind) => prizePresentation.shown.push(kind),
+    setPrizeProgress: (value) => prizePresentation.progress.push(value),
+    hidePrize: () => {
+      prizePresentation.hidden += 1;
+    },
+  };
+
+  const store = new GameStore();
+  const events = new GameEmitter<ClawGameEvents>();
+  const field = new ToyField(CLAW_MACHINE_CONFIG.gameplay, options.toys ?? [defaultToyUnderClaw()]);
+  const canMove = options.canMove ?? (() => store.canMove);
+  const claw = new ClawController(
+    ticker.application,
+    baseScene,
+    canMove,
+    field,
+    options.random ?? (() => 0.5),
+  );
+  const prize = new PrizeController(ticker.application, baseScene);
+
+  const updateHud = (): void => {
+    baseScene.updateHud?.({
+      dropEnabled: store.canDrop,
+      directionsEnabled: store.canMove,
+    });
+  };
+
+  const phases = createClawPhases(claw, prize, store, events, updateHud);
+  const manager = new PhaseManager(
+    ClawPhaseName.booting,
+    phases,
+    clawPhaseTransitions,
+    () => {
+      claw.stop();
+      events.destroy();
+    },
+    store,
+  );
+
+  const driver = options.driver ?? defaultDriver();
+  let run: Promise<void> | null = null;
+
+  const handle: CycleHandle = {
+    store,
+    events,
+    claw,
+    prize,
+    manager,
+    scene: baseScene,
+    hudStates,
+    prizePresentation,
+    run,
+    tick(deltaMS = 16) {
+      ticker.tick(deltaMS);
+    },
+    startCycle() {
+      claw.start();
+      run = manager.start().catch(() => undefined);
+      handle.run = run;
+    },
+    drop() {
+      events.emit('ui:dropRequested');
+    },
+    async abort() {
+      manager.stop();
+      await (run ?? Promise.resolve());
+    },
+    async advanceToPhase(target, advanceOptions = {}) {
+      const timeoutMs = advanceOptions.timeoutMs ?? 120_000;
+      const deadline = Date.now() + timeoutMs;
+      while (manager.currentState !== target) {
+        if (manager.isStopped) {
+          throw new Error(
+            `Phase manager stopped while waiting for ${target} (at ${manager.currentState})`,
+          );
+        }
+        if (Date.now() > deadline) {
+          throw new Error(`Timed out waiting for phase ${target}; current=${manager.currentState}`);
+        }
+        const stepMs = 32;
+        handle.tick(stepMs);
+        await driver.advance(stepMs);
+        await Promise.resolve();
+      }
+    },
+    getListenerCount() {
+      return ticker.callbacks.size;
+    },
+  };
+
+  return handle;
+}
+
+export function toyAtClawHome(id: string, kind: Toy['kind'] = 'ghost'): Toy {
+  const { clawHome } = CLAW_MACHINE_CONFIG.gameplay;
+  return { id, kind, x: clawHome.x, y: clawHome.y, state: 'onField' };
+}
