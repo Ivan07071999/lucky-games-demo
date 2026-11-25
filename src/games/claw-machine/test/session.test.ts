@@ -298,10 +298,13 @@ describe('ClawMachineGame session failures and races', () => {
     const startPromise = game.start(createContainer());
     game.stop();
     resolveLoad();
-    await startPromise.catch(() => undefined);
+
+    await expect(startPromise).rejects.toThrow('Claw asset loader has been destroyed');
 
     expect(harness.applicationCalls).toBe(0);
     expect(gameContexts).toHaveLength(0);
+    expect(harness.pixiAssets.loadBundle).toHaveBeenCalled();
+    await vi.waitFor(() => expect(harness.pixiAssets.unloadBundle).toHaveBeenCalled());
   });
 
   it('destroys Pixi and exits when stop was called during application.init', async () => {

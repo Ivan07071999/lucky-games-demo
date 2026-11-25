@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ClawAssetKey } from '../src/assets/ClawAssetKey';
 import { ClawImageAssets } from '../src/assets/ClawImageAssets';
-import { AssetsController } from '../src/controllers/assets-controller/AssetsController';
+
+async function importAssetsController() {
+  const { AssetsController } =
+    await import('../src/controllers/assets-controller/AssetsController');
+  return AssetsController;
+}
 
 const pixiAssets = vi.hoisted(() => ({
   addBundle: vi.fn(),
@@ -221,6 +226,7 @@ describe('AssetsController with real loader', () => {
     const texture = { id: 'cabinet' };
     pixiAssets.get.mockReturnValue(texture);
 
+    const AssetsController = await importAssetsController();
     const controller = new AssetsController();
     await controller.loadAll();
 
@@ -234,11 +240,13 @@ describe('AssetsController with real loader', () => {
     const failure = new Error('bundle failed');
     pixiAssets.loadBundle.mockRejectedValue(failure);
 
+    const AssetsController = await importAssetsController();
     const controller = new AssetsController();
     await expect(controller.loadAll()).rejects.toBe(failure);
   });
 
   it('forwards use-after-destroy errors from getTexture', async () => {
+    const AssetsController = await importAssetsController();
     const controller = new AssetsController();
     controller.destroy();
 
@@ -250,6 +258,7 @@ describe('AssetsController with real loader', () => {
   it('calls destroy on every controller teardown without local guarding', async () => {
     pixiAssets.get.mockReturnValue({ id: 'toy' });
 
+    const AssetsController = await importAssetsController();
     const controller = new AssetsController();
     await controller.loadAll();
     controller.destroy();
