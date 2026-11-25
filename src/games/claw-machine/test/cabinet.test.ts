@@ -1,4 +1,4 @@
-import { Container, Sprite } from 'pixi.js';
+import { Container } from 'pixi.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { Claw } from '../src/components/claw';
@@ -15,7 +15,14 @@ import { calculateMainSceneLayout } from '../src/scene/mainSceneLayout';
 import { MainScene } from '../src/scene/MainScene';
 import type { MainSceneTextures } from '../src/scene/MainSceneTextures';
 import { makeClawState, makeToyState } from './scene/scene-fixtures';
-import { createRealTexture, findDisplayInstance, findGraphicsIn } from './setup/pixi';
+import {
+  createRealTexture,
+  findDisplayInstance,
+  findGraphicsIn,
+  findSpriteWithTexture,
+  interiorChildIndex,
+  texturesMatch,
+} from './setup/pixi';
 
 const TOY_KINDS: ToyKind[] = ['frankenstein', 'ghost', 'skeleton', 'vampire', 'zombie'];
 
@@ -57,17 +64,53 @@ function buildSceneTextures(): MainSceneTextures {
 }
 
 function getCabinet(scene: MainScene): MachineCabinet {
-  const cabinet = scene.children.find((child) => child instanceof MachineCabinet);
-  if (!cabinet) {
-    throw new Error('Machine cabinet missing from MainScene');
-  }
-  return cabinet;
+  return findDisplayInstance(scene, MachineCabinet)!;
 }
 
-function toySortLayers(cabinet: MachineCabinet): Container[] {
-  return cabinet.interior.children.filter(
-    (child): child is Container => child instanceof Container && child.sortableChildren,
-  );
+function findToySpriteForKind(
+  root: Container,
+  textures: MainSceneTextures,
+  kind: ToyKind,
+  options: { visibleOnly?: boolean } = {},
+): ToySprite {
+  const target = textures.toys[kind];
+  const matches = collectToySprites(root).filter((toy) => texturesMatch(toy.texture, target));
+  const match = matches.find((toy) => (options.visibleOnly ? toy.visible : true));
+  if (!match) {
+    throw new Error(`Toy sprite for kind ${kind} not found under display root`);
+  }
+  return match;
+}
+
+function collectToySprites(root: Container): ToySprite[] {
+  const found: ToySprite[] = [];
+  const walk = (node: Container): void => {
+    if (node instanceof ToySprite) {
+      found.push(node);
+    }
+    for (const child of node.children) {
+      if (child instanceof Container) {
+        walk(child);
+      }
+    }
+  };
+  walk(root);
+  return found;
+}
+
+function toyLayerForKind(
+  scene: MainScene,
+  textures: MainSceneTextures,
+  kind: ToyKind,
+  inFrontOfGlass: boolean,
+): Container {
+  scene.updateToys([makeToyState({ id: `anchor-${kind}`, kind, inFrontOfGlass })]);
+  const toy = findToySpriteForKind(getCabinet(scene), textures, kind);
+  const layer = toy.parent;
+  if (!(layer instanceof Container)) {
+    throw new Error('Toy layer parent expected to be a Container');
+  }
+  return layer;
 }
 
 describe('claw cabinet (MainScene integration)', () => {
@@ -81,10 +124,10 @@ describe('claw cabinet (MainScene integration)', () => {
 
   it('centers and scales the background plus cabinet when the viewport resizes', () => {
     const cabinet = getCabinet(scene);
-    const background = scene.children[0];
-    expect(background).toBeInstanceOf(Sprite);
-    const viewport = { width: 1280, height: 720 };
+    const background = findSpriteWithTexture(scene, textures.background);
+    expect(background).toBeDefined();
 
+    const viewport = { width: 1280, height: 720 };
     scene.resize(viewport.width, viewport.height);
     const layout = calculateMainSceneLayout(
       viewport.width,
@@ -93,11 +136,10 @@ describe('claw cabinet (MainScene integration)', () => {
       textures.background.height,
     );
 
-    const bg = background as Sprite;
-    expect(bg.position.x).toBeCloseTo(layout.background.x);
-    expect(bg.position.y).toBeCloseTo(layout.background.y);
-    expect(bg.scale.x).toBeCloseTo(layout.background.scale);
-    expect(bg.scale.y).toBeCloseTo(layout.background.scale);
+    expect(background!.position.x).toBeCloseTo(layout.background.x);
+    expect(background!.position.y).toBeCloseTo(layout.background.y);
+    expect(background!.scale.x).toBeCloseTo(layout.background.scale);
+    expect(background!.scale.y).toBeCloseTo(layout.background.scale);
     expect(cabinet.position.x).toBeCloseTo(layout.cabinet.x);
     expect(cabinet.position.y).toBeCloseTo(layout.cabinet.y);
     expect(cabinet.scale.x).toBeCloseTo(layout.cabinet.scale);
@@ -115,48 +157,50 @@ describe('claw cabinet (MainScene integration)', () => {
   });
 
   it('keeps toys, claw, and glass layers in playable depth order', () => {
-    const interior = getCabinet(scene).interior.children;
+    const cabinet = getCabinet(scene);
+    const interior = cabinet.interior;
 
-    const backLayer = interior[0];
-    const clawIndex = interior.findIndex((child) => child instanceof Claw);
-    const glassIndex = interior.findIndex((child) => child instanceof GlassMonolith);
-    const sideGlassIndex = interior.findIndex((child) => child instanceof TransparentSideGlass);
-    const frontGlassIndex = interior.findIndex((child) => child instanceof FrontGlass);
-    const frontLayerIndex = interior.findIndex(
-      (child, index) =>
-        child instanceof Container &&
-        child.sortableChildren &&
-        index > frontGlassIndex &&
-        index > 0,
-    );
-    const hatchIndex = interior.findIndex((child) => child instanceof PrizeHatch);
+    const backLayer = toyLayerForKind(scene, textures, 'zombie', false);
+    const frontLayer = toyLayerForKind(scene, textures, 'ghost', true);
 
-    expect(backLayer).toBeInstanceOf(Container);
-    expect(clawIndex).toBeGreaterThan(0);
-    expect(glassIndex).toBeGreaterThan(clawIndex);
-    expect(sideGlassIndex).toBeGreaterThan(glassIndex);
-    expect(frontGlassIndex).toBeGreaterThan(sideGlassIndex);
-    expect(frontLayerIndex).toBeGreaterThan(frontGlassIndex);
-    expect(hatchIndex).toBeGreaterThan(frontLayerIndex);
+    const claw = findDisplayInstance(interior, Claw)!;
+    const glassMonolith = findDisplayInstance(interior, GlassMonolith)!;
+    const sideGlass = findDisplayInstance(interior, TransparentSideGlass)!;
+    const frontGlass = findDisplayInstance(interior, FrontGlass)!;
+    const prizeHatch = findDisplayInstance(interior, PrizeHatch)!;
+    const joystick = findDisplayInstance(interior, Joystick)!;
+    const controlsLayer = joystick.parent as Container;
+    const glassOverlay = glassMonolith.sideOverlay;
+
+    const order = (node: Container) => interiorChildIndex(interior, node);
+    expect(order(claw)).toBeGreaterThan(order(backLayer));
+    expect(order(glassMonolith)).toBeGreaterThan(order(claw));
+    expect(order(sideGlass)).toBeGreaterThan(order(glassMonolith));
+    expect(order(frontGlass)).toBeGreaterThan(order(sideGlass));
+    expect(order(frontLayer)).toBeGreaterThan(order(frontGlass));
+    expect(order(glassOverlay)).toBeGreaterThan(order(frontLayer));
+    expect(order(prizeHatch)).toBeGreaterThan(order(glassOverlay));
+    expect(order(controlsLayer)).toBeGreaterThan(order(prizeHatch));
   });
 
   it('moves toys between back and front layers when depth relative to glass changes', () => {
     const cabinet = getCabinet(scene);
-    const layers = toySortLayers(cabinet);
-    const backLayer = layers[0]!;
-    const frontLayer = layers[1]!;
 
     scene.updateToys([
-      makeToyState({ id: 'behind', inFrontOfGlass: false }),
-      makeToyState({ id: 'front', inFrontOfGlass: true }),
+      makeToyState({ id: 'behind', kind: 'frankenstein', inFrontOfGlass: false }),
+      makeToyState({ id: 'front', kind: 'vampire', inFrontOfGlass: true }),
     ]);
 
-    const behind = findDisplayInstance(backLayer, ToySprite);
-    const inFront = findDisplayInstance(frontLayer, ToySprite);
-    expect(behind?.visible).toBe(true);
-    expect(inFront?.visible).toBe(true);
+    const behind = findToySpriteForKind(cabinet, textures, 'frankenstein', { visibleOnly: true });
+    const inFront = findToySpriteForKind(cabinet, textures, 'vampire', { visibleOnly: true });
+    const backLayer = behind.parent as Container;
+    const frontLayer = inFront.parent as Container;
+    expect(behind.visible).toBe(true);
+    expect(inFront.visible).toBe(true);
+    expect(behind.parent).toBe(backLayer);
+    expect(inFront.parent).toBe(frontLayer);
 
-    scene.updateToys([makeToyState({ id: 'behind', inFrontOfGlass: true })]);
+    scene.updateToys([makeToyState({ id: 'behind', kind: 'frankenstein', inFrontOfGlass: true })]);
     expect(backLayer.children).not.toContain(behind);
     expect(frontLayer.children).toContain(behind);
   });
@@ -167,11 +211,11 @@ describe('claw cabinet (MainScene integration)', () => {
     const joystick = findDisplayInstance(cabinet, Joystick);
     expect(joystick).toBeDefined();
 
-    const hatch = findDisplayInstance(cabinet, PrizeHatch);
-    expect(hatch).toBeDefined();
+    const hatch = findDisplayInstance(cabinet, PrizeHatch)!;
+    const prizeKind: ToyKind = 'ghost';
 
-    scene.showPrize('ghost');
-    const prizeSprite = hatch!.children[1];
+    scene.showPrize(prizeKind);
+    const prizeSprite = findSpriteWithTexture(hatch, textures.toys[prizeKind]);
     expect(prizeSprite?.visible).toBe(true);
     expect(prizeSprite?.alpha).toBe(0);
 

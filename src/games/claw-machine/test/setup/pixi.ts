@@ -420,6 +420,31 @@ export function findGraphicsIn(root: Container): PixiGraphics | undefined {
   return findDisplayInstance(root, PixiGraphics);
 }
 
+export function texturesMatch(a: Texture, b: Texture): boolean {
+  return a === b || (a.source === b.source && a.width === b.width && a.height === b.height);
+}
+
+export function findSpriteWithTexture(root: Container, texture: Texture): PixiSprite | undefined {
+  if (root instanceof PixiSprite && texturesMatch(root.texture, texture)) {
+    return root;
+  }
+
+  for (const child of root.children) {
+    if (child instanceof PixiContainer) {
+      const found = findSpriteWithTexture(child, texture);
+      if (found) {
+        return found;
+      }
+    }
+  }
+
+  return undefined;
+}
+
+export function interiorChildIndex(parent: Container, child: Container): number {
+  return parent.getChildIndex(child);
+}
+
 export function federatedPointerEvent(partial: {
   pointerId?: number;
   button?: number;
