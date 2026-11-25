@@ -84,6 +84,7 @@ installCanvasJSDOMBoundary();
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.useRealTimers();
   vi.clearAllTimers();
 });
