@@ -1,4 +1,3 @@
-import './controllers/claw-controller/canvasJSDOMBoundary';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ClawPhaseName } from '../src/fsm';

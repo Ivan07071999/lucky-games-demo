@@ -1,11 +1,14 @@
 import type { Application } from 'pixi.js';
+import { vi, type Mock } from 'vitest';
 
+import type { ToyFallOutcome } from '../../src/controllers/claw-controller/ClawDeliveryController';
 import { CLAW_MACHINE_CONFIG } from '../../src/config';
 import { ClawController } from '../../src/controllers/claw-controller/ClawController';
 import { PrizeController } from '../../src/controllers/PrizeController';
 import type { ClawGameEvents } from '../../src/events/GameEvents';
 import { GameEmitter } from '../../src/events/GameEmitter';
 import { ClawPhaseName, clawPhaseTransitions, PhaseManager } from '../../src/fsm';
+import type { PerformGrabResult } from '../../src/mechanics/performGrab';
 import type { Toy } from '../../src/mechanics/ToyField';
 import { ToyField } from '../../src/mechanics/ToyField';
 import { createClawPhases } from '../../src/phases-flow/createClawPhases';
@@ -112,7 +115,13 @@ function defaultDriver(): CycleTimeDriver {
   };
 }
 
-function createTickerHarness() {
+export type TickerHarness = {
+  application: Application;
+  callbacks: Set<(ticker: { deltaMS: number }) => void>;
+  tick(deltaMS: number): void;
+};
+
+export function createTickerHarness(): TickerHarness {
   const callbacks = new Set<(ticker: { deltaMS: number }) => void>();
   const application = {
     ticker: {
@@ -247,3 +256,107 @@ export function toyAtClawHome(id: string, kind: Toy['kind'] = 'ghost'): Toy {
   const { clawHome } = CLAW_MACHINE_CONFIG.gameplay;
   return { id, kind, x: clawHome.x, y: clawHome.y, state: 'onField' };
 }
+
+export function motionSceneStub() {
+  return {
+    updateClaw: () => undefined,
+    updateToys: () => undefined,
+  };
+}
+
+export const phaseFlowSampleToy: Toy = {
+  id: 'toy-1',
+  kind: 'vampire',
+  x: 120,
+  y: 80,
+  state: 'onField',
+};
+
+export type ClawHarness = {
+  claw: ClawController;
+  render: Mock<() => void>;
+  prepareGrabDepth: Mock<() => number>;
+  animateTo: Mock<
+    (
+      target: { x?: number; y?: number; z?: number },
+      durationMs: number,
+      signal: AbortSignal,
+    ) => Promise<void>
+  >;
+  closeClaw: Mock<() => void>;
+  tryGrab: Mock<() => PerformGrabResult>;
+  animateFailedGrab: Mock<(toyId: string, signal: AbortSignal) => Promise<void>>;
+  getToy: Mock<(id: string) => Toy | undefined>;
+  moveToChute: Mock<(signal: AbortSignal) => Promise<string | null>>;
+  releaseCarriedToy: Mock<() => string | null>;
+  waitForToyOutcome: Mock<(id: string, signal: AbortSignal) => Promise<ToyFallOutcome>>;
+  openClaw: Mock<() => void>;
+};
+
+export function createClawHarness(): ClawHarness {
+  const render = vi.fn();
+  const prepareGrabDepth = vi.fn(() => 55);
+  const animateTo = vi.fn(async () => {});
+  const closeClaw = vi.fn();
+  const tryGrab = vi.fn<() => PerformGrabResult>();
+  const animateFailedGrab = vi.fn(async () => {});
+  const getToy = vi.fn<(id: string) => Toy | undefined>();
+  const moveToChute = vi.fn(async () => null as string | null);
+  const releaseCarriedToy = vi.fn(() => null as string | null);
+  const waitForToyOutcome = vi.fn(async () => 'settled' as ToyFallOutcome);
+  const openClaw = vi.fn();
+
+  const claw = {
+    render,
+    prepareGrabDepth,
+    animateTo,
+    closeClaw,
+    tryGrab,
+    animateFailedGrab,
+    getToy,
+    moveToChute,
+    releaseCarriedToy,
+    waitForToyOutcome,
+    openClaw,
+  } as unknown as ClawController;
+
+  return {
+    claw,
+    render,
+    prepareGrabDepth,
+    animateTo,
+    closeClaw,
+    tryGrab,
+    animateFailedGrab,
+    getToy,
+    moveToChute,
+    releaseCarriedToy,
+    waitForToyOutcome,
+    openClaw,
+  };
+}
+
+export type PrizeOutputHarness = {
+  prizeOutput: PrizeController;
+  present: Mock<(kind: string, signal: AbortSignal) => Promise<void>>;
+};
+
+export function createPrizeOutputHarness(): PrizeOutputHarness {
+  const present = vi.fn(async () => {});
+  const prizeOutput = { present } as unknown as PrizeController;
+  return { prizeOutput, present };
+}
+
+export function freshAbortSignal(): AbortSignal {
+  return new AbortController().signal;
+}
+
+export function createPrizeSceneSpies() {
+  return {
+    showPrize: vi.fn(),
+    setPrizeProgress: vi.fn(),
+    hidePrize: vi.fn(),
+  };
+}
+
+export const noopPhasePresentation = (): void => undefined;

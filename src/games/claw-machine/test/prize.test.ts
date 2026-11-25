@@ -1,4 +1,3 @@
-import './controllers/claw-controller/canvasJSDOMBoundary';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CLAW_MACHINE_CONFIG } from '../src/config';
@@ -7,13 +6,19 @@ import { GameEmitter } from '../src/events/GameEmitter';
 import { ClawPhaseName } from '../src/fsm';
 import { createPresentingPhase } from '../src/phases-flow/presenting';
 import { GameStore } from '../src/stores/GameStore';
-import { createCycleHarness, cycleRandomWin, toyAtClawHome, type CycleHandle } from './setup/cycle';
 import {
   createClawHarness,
+  createCycleHarness,
   createPrizeOutputHarness,
+  createPrizeSceneSpies,
+  createTickerHarness,
+  cycleRandomWin,
   freshAbortSignal,
-  sampleToy,
-} from './phases-flow/phase-flow-harness';
+  noopPhasePresentation,
+  phaseFlowSampleToy as sampleToy,
+  toyAtClawHome,
+  type CycleHandle,
+} from './setup/cycle';
 
 describe('claw prize delivery (behavior)', () => {
   const active: CycleHandle[] = [];
@@ -85,9 +90,13 @@ describe('claw prize delivery (behavior)', () => {
     const events = new GameEmitter<ClawGameEvents>();
     store.setLastRoundResult({ outcome: 'miss', prize: null });
 
-    const pending = createPresentingPhase(claw, prizeOutput, store, events, vi.fn()).enter(
-      freshAbortSignal(),
-    );
+    const pending = createPresentingPhase(
+      claw,
+      prizeOutput,
+      store,
+      events,
+      noopPhasePresentation,
+    ).enter(freshAbortSignal());
     await vi.advanceTimersByTimeAsync(CLAW_MACHINE_CONFIG.presentation.phaseDurationsMs.presenting);
     await expect(pending).resolves.toBe(ClawPhaseName.returning);
 
@@ -96,14 +105,9 @@ describe('claw prize delivery (behavior)', () => {
   });
 
   it('drives hatch presentation progress through show, progress, and hide', async () => {
-    const { createTickerHarness } = await import('./controllers/claw-controller/ticker-harness');
     const { PrizeController } = await import('../src/controllers/PrizeController');
     const { application, tick, callbacks } = createTickerHarness();
-    const scene = {
-      showPrize: vi.fn(),
-      setPrizeProgress: vi.fn(),
-      hidePrize: vi.fn(),
-    };
+    const scene = createPrizeSceneSpies();
     const controller = new PrizeController(application, scene);
     const duration = CLAW_MACHINE_CONFIG.presentation.prizeDropDurationMs;
 
@@ -155,7 +159,7 @@ describe('claw prize delivery (behavior)', () => {
     events.on('prize:deliveryCommitted', deliveryCommitted);
     events.on('round:presented', roundPresented);
 
-    await createPresentingPhase(claw, prizeOutput, store, events, vi.fn()).enter(
+    await createPresentingPhase(claw, prizeOutput, store, events, noopPhasePresentation).enter(
       freshAbortSignal(),
     );
 

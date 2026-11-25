@@ -14,13 +14,14 @@ import { projectClaw } from '../src/scene/clawProjection';
 import { calculateMainSceneLayout } from '../src/scene/mainSceneLayout';
 import { MainScene } from '../src/scene/MainScene';
 import type { MainSceneTextures } from '../src/scene/MainSceneTextures';
-import { makeClawState, makeToyState } from './scene/scene-fixtures';
 import {
   createRealTexture,
   findDisplayInstance,
   findGraphicsIn,
   findSpriteWithTexture,
   interiorChildIndex,
+  makeClawState,
+  makeToyState,
   texturesMatch,
 } from './setup/pixi';
 

@@ -1,3 +1,4 @@
+import type { ClawViewState, ToyViewState } from '../../src/scene/clawSceneTypes';
 import type { Container, FederatedPointerEvent, Texture } from 'pixi.js';
 import {
   Container as PixiContainer,
@@ -456,4 +457,33 @@ export function federatedPointerEvent(partial: {
     global: partial.global ?? { x: 0, y: 0 },
     stopPropagation: vi.fn(),
   } as unknown as FederatedPointerEvent;
+}
+
+export function makeToyState(overrides: Partial<ToyViewState> = {}): ToyViewState {
+  return {
+    id: 'toy-1',
+    kind: 'ghost',
+    x: 240,
+    y: 180,
+    z: 0,
+    height: 22,
+    rotation: 0,
+    offsetX: 0,
+    offsetY: 0,
+    visible: true,
+    carried: false,
+    highlighted: false,
+    inFrontOfGlass: false,
+    ...overrides,
+  };
+}
+
+export function makeClawState(overrides: Partial<ClawViewState> = {}): ClawViewState {
+  return {
+    x: 240,
+    y: 240,
+    z: 220,
+    open: true,
+    ...overrides,
+  };
 }

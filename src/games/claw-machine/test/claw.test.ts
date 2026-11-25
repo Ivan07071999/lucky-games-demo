@@ -1,5 +1,3 @@
-import './controllers/claw-controller/canvasJSDOMBoundary';
-
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AnimationRunner } from '../src/controllers/claw-controller/AnimationRunner';
@@ -14,8 +12,8 @@ import { ToyField } from '../src/mechanics/ToyField';
 import { ToyPhysicsWorld } from '../src/mechanics/ToyPhysicsWorld';
 import type { ClawSceneMotionView } from '../src/scene/clawSceneTypes';
 
+import { createTickerHarness, motionSceneStub } from './setup/cycle';
 import { defaultGameplay, seedToy, singleToyField } from './setup/heap';
-import { createTickerHarness, motionSceneStub } from './controllers/claw-controller/ticker-harness';
 
 const gameplay = defaultGameplay;
 
