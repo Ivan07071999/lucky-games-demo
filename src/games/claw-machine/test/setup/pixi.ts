@@ -1,4 +1,4 @@
-import type { Texture } from 'pixi.js';
+import type { Container, FederatedPointerEvent, Texture } from 'pixi.js';
 import {
   Container as PixiContainer,
   Graphics as PixiGraphics,
@@ -394,4 +394,41 @@ export function pointerEvent(partial: {
     global: partial.global ?? { x: 0, y: 0 },
     stopPropagation: vi.fn(),
   };
+}
+
+export function findDisplayInstance<T>(
+  root: Container,
+  type: abstract new (...args: never[]) => T,
+): T | undefined {
+  if (root instanceof type) {
+    return root;
+  }
+
+  for (const child of root.children) {
+    if (child instanceof PixiContainer) {
+      const found = findDisplayInstance(child, type);
+      if (found) {
+        return found;
+      }
+    }
+  }
+
+  return undefined;
+}
+
+export function findGraphicsIn(root: Container): PixiGraphics | undefined {
+  return findDisplayInstance(root, PixiGraphics);
+}
+
+export function federatedPointerEvent(partial: {
+  pointerId?: number;
+  button?: number;
+  global?: { x: number; y: number };
+}): FederatedPointerEvent {
+  return {
+    pointerId: partial.pointerId ?? 1,
+    button: partial.button ?? 0,
+    global: partial.global ?? { x: 0, y: 0 },
+    stopPropagation: vi.fn(),
+  } as unknown as FederatedPointerEvent;
 }
