@@ -13,7 +13,9 @@ import { TOY_PHYSICS_CONFIG } from '../src/mechanics/toy-physics/toyPhysicsConfi
 import {
   HEAP_FRAME_SECONDS,
   advanceFrames,
+  advanceUntilPlanOverlapResolved,
   advanceUntilSettled,
+  assertNoIllegalPlanOverlap,
   assertPileInvariants,
   beginFall,
   cloneStepSequence,
@@ -108,17 +110,38 @@ describe('heap solver boundaries and settling', () => {
   });
 
   it('keeps grabbed and delivered toys out of the physics step', () => {
-    const ctx = createHeap([seedToy('grabbed'), seedToy('free', 180, 180)]);
+    const ctx = createHeap([
+      seedToy('grabbed'),
+      seedToy('delivered', 60, 70),
+      seedToy('free', 180, 180),
+    ]);
     ctx.field.markGrabbed('grabbed');
-    ctx.field.markGrabbed('free');
+    ctx.field.markGrabbed('delivered');
+    expect(ctx.field.deliver('delivered').newlyDelivered).toBe(true);
+
     beginFall(ctx, 'free', 180, 180, 80);
     const grabbedBefore = { ...ctx.field.getToy('grabbed')! };
+    const deliveredBefore = { ...ctx.field.getToy('delivered')! };
+    const deliveredBodyBefore = { ...findBody(ctx, 'delivered')! };
+
     advanceFrames(ctx, 60);
+
     expect(ctx.field.getToy('grabbed')).toMatchObject({
       x: grabbedBefore.x,
       y: grabbedBefore.y,
       state: 'grabbed',
     });
+    expect(ctx.field.getToy('delivered')).toMatchObject({
+      x: deliveredBefore.x,
+      y: deliveredBefore.y,
+      state: 'delivered',
+    });
+    expect(findBody(ctx, 'delivered')).toMatchObject({
+      x: deliveredBodyBefore.x,
+      depth: deliveredBodyBefore.depth,
+      height: deliveredBodyBefore.height,
+    });
+    expect(ctx.field.toysAvailableForPickup().map((t) => t.id)).not.toContain('delivered');
   });
 });
 
@@ -127,7 +150,31 @@ describe('heap frame invariance and pile layouts', () => {
     assertPileInvariants(singleToyField());
     assertPileInvariants(overlapCandidatesField(), { checkPlanOverlap: false });
     const pile = settledPileField();
-    advanceFrames(pile, 45);
+    assertNoIllegalPlanOverlap(
+      findBody(pile, 'bottom')!,
+      findBody(pile, 'top')!,
+      pile.bounds.radius,
+    );
+    advanceFrames(pile, 30);
+    assertPileInvariants(pile);
+  });
+
+  it('enforces strict solver-aligned overlap rules on the settled canonical pile', () => {
+    const pile = settledPileField();
+    const bottom = findBody(pile, 'bottom')!;
+    const top = findBody(pile, 'top')!;
+    assertNoIllegalPlanOverlap(bottom, top, pile.bounds.radius);
+    const frames = advanceUntilPlanOverlapResolved(pile);
+    expect(frames).toBeLessThanOrEqual(30);
+    const onField = pile.bodies
+      .values()
+      .filter((body) => pile.field.getToy(body.id)?.state === 'onField');
+    expect(onField.length).toBeGreaterThan(1);
+    for (let i = 0; i < onField.length; i++) {
+      for (let j = i + 1; j < onField.length; j++) {
+        assertNoIllegalPlanOverlap(onField[i], onField[j], pile.bounds.radius);
+      }
+    }
     assertPileInvariants(pile);
   });
 
@@ -142,7 +189,6 @@ describe('heap frame invariance and pile layouts', () => {
     const ctx = settledPileField();
     expect(ctx.world.isExposed('bottom')).toBe(false);
     expect(ctx.world.isExposed('top')).toBe(true);
-    advanceFrames(ctx, 45);
     assertPileInvariants(ctx);
   });
 });

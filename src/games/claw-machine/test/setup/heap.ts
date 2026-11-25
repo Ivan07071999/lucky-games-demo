@@ -104,11 +104,10 @@ export function overlapCandidatesField(centerX = 200, centerY = 200): HeapContex
 
 export function settledPileField(): HeapContext {
   const gameplay = gameplayWithSpawns([
-    { id: 'base', kind: 'ghost', x: 160, y: 220, angle: 0 },
-    { id: 'mid', kind: 'ghost', x: 162, y: 221, angle: 0, initialHeight: 48 },
-    { id: 'top', kind: 'ghost', x: 161, y: 219, angle: 0, initialHeight: 58 },
+    { id: 'bottom', kind: 'ghost', x: 100, y: 100, angle: 0 },
+    { id: 'top', kind: 'ghost', x: 105, y: 102, angle: 0, initialHeight: 66 },
   ]);
-  const toys = [seedToy('base', 160, 220), seedToy('mid', 162, 221), seedToy('top', 161, 219)];
+  const toys = [seedToy('bottom', 100, 100), seedToy('top', 105, 102)];
   return createHeap(toys, gameplay);
 }
 
@@ -191,19 +190,79 @@ export function assertPileInvariants(
   });
   for (let i = 0; i < bodiesOnField.length; i++) {
     for (let j = i + 1; j < bodiesOnField.length; j++) {
-      const a = bodiesOnField[i];
-      const b = bodiesOnField[j];
-      if (Math.abs(a.depth - b.depth) > bounds.radius * 2) continue;
-      const dx = Math.abs(a.x - b.x);
-      const sameLayer = Math.abs(a.height - b.height) < bounds.radius * 0.15;
-      const minSep = bounds.radius * 0.9;
-      if (sameLayer) {
-        expect(dx).toBeGreaterThanOrEqual(minSep);
-      }
+      assertNoIllegalPlanOverlap(bodiesOnField[i], bodiesOnField[j], bounds.radius);
     }
   }
 
   expect(onField.every((t) => t.state === 'onField')).toBe(true);
+}
+
+export function planOverlapMetrics(
+  a: ToyBody,
+  b: ToyBody,
+  radius: number,
+): {
+  requiresStack: boolean;
+  requiredHeightGap: number;
+  heightGap: number;
+  dx: number;
+  collisionDiameter: number;
+} | null {
+  const depthDistance = Math.abs(a.depth - b.depth);
+  if (depthDistance >= radius) return null;
+
+  const diameter = radius * 2;
+  const collisionDiameter = Math.sqrt(diameter * diameter - depthDistance * depthDistance);
+  const dx = Math.abs(b.x - a.x);
+  if (dx >= collisionDiameter - 1e-6) return null;
+
+  const requiredHeightGap = Math.sqrt(Math.max(0, collisionDiameter * collisionDiameter - dx * dx));
+  const heightGap = Math.abs(b.height - a.height);
+  return { requiresStack: true, requiredHeightGap, heightGap, dx, collisionDiameter };
+}
+
+export function isPlanOverlapAllowed(a: ToyBody, b: ToyBody, radius: number): boolean {
+  const metrics = planOverlapMetrics(a, b, radius);
+  if (!metrics) return true;
+  const { requiredHeightGap, heightGap, dx, collisionDiameter } = metrics;
+  if (heightGap < Number.EPSILON) {
+    return dx >= collisionDiameter - 1e-3;
+  }
+  return heightGap >= requiredHeightGap - 1e-3;
+}
+
+/** Mirrors pile collision geometry: overlapping footprints require a valid stack height gap. */
+export function assertNoIllegalPlanOverlap(a: ToyBody, b: ToyBody, radius: number): void {
+  const metrics = planOverlapMetrics(a, b, radius);
+  if (!metrics) return;
+  const { requiredHeightGap, heightGap, dx, collisionDiameter } = metrics;
+
+  if (heightGap < Number.EPSILON) {
+    expect(dx).toBeGreaterThanOrEqual(collisionDiameter - 1e-3);
+    return;
+  }
+
+  expect(heightGap).toBeGreaterThanOrEqual(requiredHeightGap - 1e-3);
+}
+
+export function advanceUntilPlanOverlapResolved(
+  ctx: HeapContext,
+  maxFrames = MAX_SETTLE_FRAMES,
+  dt = HEAP_FRAME_SECONDS,
+): number {
+  for (let frame = 0; frame < maxFrames; frame++) {
+    ctx.world.step(dt);
+    const bodiesOnField = ctx.bodies
+      .values()
+      .filter((body) => ctx.field.getToy(body.id)?.state === 'onField');
+    const resolved = bodiesOnField.every((a, i) =>
+      bodiesOnField.every((b, j) =>
+        i >= j ? true : isPlanOverlapAllowed(a, b, ctx.bounds.radius),
+      ),
+    );
+    if (resolved) return frame + 1;
+  }
+  return maxFrames;
 }
 
 export function beginFall(
