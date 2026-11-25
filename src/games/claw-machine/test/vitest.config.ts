@@ -45,6 +45,7 @@ export default defineConfig({
         test: {
           name: 'claw-jsdom',
           environment: 'jsdom',
+          setupFiles: ['./src/games/claw-machine/test/setup/hooks.ts'],
           include: [`${clawHarnessRoot}/**/*.{test,spec}.{ts,tsx}`],
           exclude: [...jsdomHarnessExcludes],
         },
