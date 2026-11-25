@@ -1,9 +1,15 @@
 import './controllers/claw-controller/canvasJSDOMBoundary';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CLAW_MACHINE_CONFIG } from '../src/config';
 import { ClawPhaseName } from '../src/fsm';
-import { createCycleHarness, toyAtClawHome, type CycleHandle } from './setup/cycle';
+import {
+  createCycleHarness,
+  cycleRandomMiss,
+  cycleRandomSlip,
+  cycleRandomWin,
+  toyAtClawHome,
+  type CycleHandle,
+} from './setup/cycle';
 
 describe('claw game cycle (behavior)', () => {
   const active: CycleHandle[] = [];
@@ -59,7 +65,7 @@ describe('claw game cycle (behavior)', () => {
 
   it('completes a winning round with delivery committed once', async () => {
     const toy = toyAtClawHome('win-toy', 'vampire');
-    const handle = openHarness({ toys: [toy], random: () => 0.5 });
+    const handle = openHarness({ toys: [toy], random: cycleRandomWin() });
     const delivered = vi.fn();
     handle.events.on('prize:deliveryCommitted', delivered);
 
@@ -78,10 +84,7 @@ describe('claw game cycle (behavior)', () => {
 
   it('records a miss when grab random fails', async () => {
     const toy = toyAtClawHome('miss-toy', 'ghost');
-    const handle = openHarness({
-      toys: [toy],
-      random: () => CLAW_MACHINE_CONFIG.gameplay.grabSuccessChance,
-    });
+    const handle = openHarness({ toys: [toy], random: cycleRandomMiss() });
 
     handle.startCycle();
     await settleIdle(handle);
@@ -94,28 +97,28 @@ describe('claw game cycle (behavior)', () => {
 
   it('clears carried prize when transport slip releases the toy', async () => {
     const toy = toyAtClawHome('slip-toy', 'zombie');
-    const handle = openHarness({
-      toys: [toy],
-      random: () => 0,
-    });
+    const handle = openHarness({ toys: [toy], random: cycleRandomSlip() });
 
     handle.startCycle();
     await settleIdle(handle);
     handle.drop();
+    await vi.waitFor(() => expect(handle.store.dropCycleActive).toBe(true));
+
+    await handle.advanceToPhase(ClawPhaseName.delivering);
+    expect(handle.store.carriedPrize).toEqual({ id: toy.id, toyType: toy.kind });
+    expect(handle.claw.snapshot().carriedToyId).toBe(toy.id);
+
     await handle.advanceToPhase(ClawPhaseName.releasing);
+    expect(handle.store.carriedPrize).toBeNull();
 
-    if (handle.store.carriedPrize !== null) {
-      await handle.advanceToPhase(ClawPhaseName.idle);
-    }
-
-    expect(
-      handle.store.lastRoundResult?.outcome === 'miss' || handle.store.deliveredCount === 0,
-    ).toBe(true);
     await handle.advanceToPhase(ClawPhaseName.idle, { timeoutMs: 300_000 });
+    expect(handle.store.deliveredCount).toBe(0);
+    expect(handle.store.lastRoundResult).toEqual({ outcome: 'miss', prize: null });
+    expect(handle.prizePresentation.shown).toHaveLength(0);
   });
 
   it('ignores repeated drop requests while a round is active', async () => {
-    const handle = openHarness({ random: () => 0.5 });
+    const handle = openHarness({ random: cycleRandomWin() });
     handle.startCycle();
     await settleIdle(handle);
 
@@ -134,7 +137,7 @@ describe('claw game cycle (behavior)', () => {
   });
 
   it('returns to idle and resets drop lock after a full play cycle', async () => {
-    const handle = openHarness({ random: () => 0.5 });
+    const handle = openHarness({ random: cycleRandomWin() });
     handle.startCycle();
     await settleIdle(handle);
     await runFullRound(handle);
@@ -146,7 +149,7 @@ describe('claw game cycle (behavior)', () => {
 
   it('runs two sequential winning rounds', async () => {
     const toys = [toyAtClawHome('round-a', 'skeleton'), toyAtClawHome('round-b', 'frankenstein')];
-    const handle = openHarness({ toys, random: () => 0.5 });
+    const handle = openHarness({ toys, random: [cycleRandomWin(), cycleRandomWin()] });
     handle.startCycle();
     await settleIdle(handle);
 
@@ -159,7 +162,7 @@ describe('claw game cycle (behavior)', () => {
   });
 
   it('aborts mid-cycle and tears down tickers', async () => {
-    const handle = openHarness({ random: () => 0.5 });
+    const handle = openHarness({ random: cycleRandomWin() });
     handle.startCycle();
     await settleIdle(handle);
     handle.drop();
@@ -173,7 +176,7 @@ describe('claw game cycle (behavior)', () => {
   });
 
   it('leaves no ticker callbacks after stop following idle', async () => {
-    const handle = openHarness({ random: () => 0.5 });
+    const handle = openHarness({ random: cycleRandomWin() });
     handle.startCycle();
     await settleIdle(handle);
     expect(handle.getListenerCount()).toBeGreaterThan(0);

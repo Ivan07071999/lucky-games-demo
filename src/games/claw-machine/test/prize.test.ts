@@ -7,7 +7,7 @@ import { GameEmitter } from '../src/events/GameEmitter';
 import { ClawPhaseName } from '../src/fsm';
 import { createPresentingPhase } from '../src/phases-flow/presenting';
 import { GameStore } from '../src/stores/GameStore';
-import { createCycleHarness, toyAtClawHome } from './setup/cycle';
+import { createCycleHarness, cycleRandomWin, toyAtClawHome, type CycleHandle } from './setup/cycle';
 import {
   createClawHarness,
   createPrizeOutputHarness,
@@ -16,13 +16,33 @@ import {
 } from './phases-flow/phase-flow-harness';
 
 describe('claw prize delivery (behavior)', () => {
+  const active: CycleHandle[] = [];
+
   beforeEach(() => {
     vi.useFakeTimers();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    for (const handle of active) {
+      if (!handle.manager.isStopped) await handle.abort();
+    }
+    active.length = 0;
     vi.useRealTimers();
   });
+
+  function openHarness(...args: Parameters<typeof createCycleHarness>): CycleHandle {
+    const handle = createCycleHarness({
+      ...args[0],
+      driver: {
+        advance: async (ms) => {
+          await vi.advanceTimersByTimeAsync(ms);
+          await Promise.resolve();
+        },
+      },
+    });
+    active.push(handle);
+    return handle;
+  }
 
   it('commits delivery exactly once per prize id', async () => {
     const store = new GameStore();
@@ -47,22 +67,12 @@ describe('claw prize delivery (behavior)', () => {
 
   it('removes delivered toys from play after a successful cycle', async () => {
     const toy = toyAtClawHome('delivered-toy', 'skeleton');
-    const handle = createCycleHarness({
-      toys: [toy],
-      random: () => 0.5,
-      driver: {
-        advance: async (ms) => {
-          await vi.advanceTimersByTimeAsync(ms);
-          await Promise.resolve();
-        },
-      },
-    });
+    const handle = openHarness({ toys: [toy], random: cycleRandomWin() });
     handle.startCycle();
     await handle.advanceToPhase(ClawPhaseName.idle);
     handle.drop();
     await vi.waitFor(() => expect(handle.store.dropCycleActive).toBe(true));
     await handle.advanceToPhase(ClawPhaseName.idle, { timeoutMs: 300_000 });
-    await handle.abort();
 
     expect(handle.store.deliveredCount).toBe(1);
     expect(handle.claw.getToy(toy.id)?.state).toBe('delivered');
@@ -110,15 +120,9 @@ describe('claw prize delivery (behavior)', () => {
 
   it('delivers two consecutive prizes with independent presentation', async () => {
     const toys = [toyAtClawHome('prize-one', 'ghost'), toyAtClawHome('prize-two', 'vampire')];
-    const handle = createCycleHarness({
+    const handle = openHarness({
       toys,
-      random: () => 0.5,
-      driver: {
-        advance: async (ms) => {
-          await vi.advanceTimersByTimeAsync(ms);
-          await Promise.resolve();
-        },
-      },
+      random: [cycleRandomWin(), cycleRandomWin()],
     });
     handle.startCycle();
     await handle.advanceToPhase(ClawPhaseName.idle);
@@ -134,7 +138,6 @@ describe('claw prize delivery (behavior)', () => {
     await handle.advanceToPhase(ClawPhaseName.idle, { timeoutMs: 300_000 });
     expect(handle.store.deliveredCount).toBe(2);
     expect(handle.prizePresentation.shown).toContain('vampire');
-    await handle.abort();
   });
 
   it('emits round and delivery events once for a successful presentation', async () => {

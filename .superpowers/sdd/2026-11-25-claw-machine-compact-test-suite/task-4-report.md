@@ -49,3 +49,31 @@ pnpm exec vitest run --config src/games/claw-machine/test/vitest.config.ts --cov
 ## Commit
 
 Message: `test: cover claw game flow end to end`
+
+---
+
+## Fix round 1 (review follow-up)
+
+**Reviewer issues addressed:** slip assertion strength, prize harness teardown, decoupled grab/transport random rolls.
+
+### Changes
+
+1. **`setup/cycle.ts`:** `CycleRandomRoll`, `createCycleRandom`, presets `cycleRandomWin` / `cycleRandomMiss` / `cycleRandomSlip`; expands per-round queues matching production call order (grab → transport will-slip → optional slip-progress).
+2. **`cycle.test.ts`:** Slip test asserts prize attached through `delivering`, cleared before `releasing`, final `lastRoundResult` miss with zero deliveries and no hatch.
+3. **`prize.test.ts`:** `active` handle list + `afterEach` `abort()` parity with `cycle.test.ts`; integration cases use `openHarness` / `cycleRandomWin`.
+
+### Verification (fix round)
+
+| Check                                     | Result                                        |
+| ----------------------------------------- | --------------------------------------------- |
+| Focused Vitest (cycle, prize, primitives) | 23/23 passed                                  |
+| `pnpm test:claw:coverage`                 | 412/412 passed; 98.58 / 94.22 / 98.86 / 99.27 |
+| `pnpm exec tsc -b --pretty false`         | exit 0                                        |
+| `git diff --check`                        | clean                                         |
+
+```text
+pnpm exec vitest run --config src/games/claw-machine/test/vitest.config.ts --coverage.enabled=false \
+  src/games/claw-machine/test/cycle.test.ts \
+  src/games/claw-machine/test/prize.test.ts \
+  src/games/claw-machine/test/primitives.test.ts
+```

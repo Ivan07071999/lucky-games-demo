@@ -28,8 +28,56 @@ export type CycleScene = ClawSceneMotionView &
     hidePrize(): void;
   }>;
 
+/** Per-round rolls in call order: grab, transport will-slip, optional slip-progress. */
+export type CycleRandomRoll = {
+  grab?: number;
+  transportWillSlip?: number;
+  transportSlipProgress?: number;
+};
+
+export type CycleRandomSpec = CycleRandomRoll | CycleRandomRoll[] | (() => number);
+
+export const cycleRandomWin = (): CycleRandomRoll => ({
+  grab: 0,
+  transportWillSlip: 1,
+});
+
+export const cycleRandomMiss = (): CycleRandomRoll => ({
+  grab: CLAW_MACHINE_CONFIG.gameplay.grabSuccessChance,
+  transportWillSlip: 1,
+});
+
+export const cycleRandomSlip = (): CycleRandomRoll => ({
+  grab: 0,
+  transportWillSlip: 0,
+  transportSlipProgress: 0,
+});
+
+export function createCycleRandom(spec: CycleRandomSpec = cycleRandomWin()): () => number {
+  if (typeof spec === 'function') return spec;
+
+  const rounds = Array.isArray(spec) ? spec : [spec];
+  const { transportSlipChance } = CLAW_MACHINE_CONFIG.gameplay;
+  const queue: number[] = [];
+
+  for (const round of rounds) {
+    queue.push(round.grab ?? 0);
+    const willSlipRoll = round.transportWillSlip ?? 1;
+    queue.push(willSlipRoll);
+    if (willSlipRoll < transportSlipChance) {
+      queue.push(round.transportSlipProgress ?? 0.5);
+    }
+  }
+
+  let index = 0;
+  return () => {
+    if (index < queue.length) return queue[index++]!;
+    return queue.at(-1) ?? 1;
+  };
+}
+
 export type CreateCycleOptions = {
-  random?: () => number;
+  random?: CycleRandomSpec;
   toys?: Toy[];
   canMove?: () => boolean;
   driver?: CycleTimeDriver;
@@ -118,7 +166,7 @@ export function createCycleHarness(options: CreateCycleOptions = {}): CycleHandl
     baseScene,
     canMove,
     field,
-    options.random ?? (() => 0.5),
+    createCycleRandom(options.random),
   );
   const prize = new PrizeController(ticker.application, baseScene);
 
