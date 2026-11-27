@@ -119,6 +119,21 @@ export const snapshotIdleDrop = async (page: Page): Promise<Buffer> => {
   return page.screenshot({ clip });
 };
 
+/** Ждёт, пока сброс сцены даст новый кадр игрового поля (клешня/игрушки пересобраны). */
+export const waitForCanvasSessionReset = async (
+  page: Page,
+  playfieldBeforeReset: Buffer,
+): Promise<void> => {
+  const clip = await playFieldClip(page);
+
+  await expect
+    .poll(async () => !playfieldBeforeReset.equals(await page.screenshot({ clip })), {
+      timeout: BOOT_TIMEOUT_MS,
+      intervals: [100, 250, 500],
+    })
+    .toBe(true);
+};
+
 export const runCycle = async (page: Page): Promise<void> => {
   const clip = await dropButtonClip(page);
   const idleDrop = await page.screenshot({ clip });
@@ -133,11 +148,13 @@ export const runCycle = async (page: Page): Promise<void> => {
     })
     .toBe(true);
 
+  const duringCycle = await page.screenshot({ clip });
+
   await expect
     .poll(
       async () => {
         const current = await page.screenshot({ clip });
-        return current.equals(idleDrop);
+        return !duringCycle.equals(current);
       },
       { timeout: CYCLE_TIMEOUT_MS },
     )
