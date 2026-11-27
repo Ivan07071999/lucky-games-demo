@@ -3,9 +3,9 @@ import { test } from '@playwright/test';
 import {
   expectKeyboardMotionChangesPlayfield,
   openGame,
-  playFieldClip,
   resetPointer,
   runCycle,
+  snapshotStablePlayfield,
   waitBoot,
   waitForCanvasSessionReset,
 } from './game-page';
@@ -16,10 +16,9 @@ test.describe('сессия claw-machine', () => {
   test('перезапускает игру кнопкой Reset на канвасе', async ({ page }) => {
     await openGame(page);
     await runCycle(page);
+    await expectKeyboardMotionChangesPlayfield(page);
 
-    const playfield = await playFieldClip(page);
-    const playfieldBeforeReset = await page.screenshot({ clip: playfield });
-
+    const playfieldBeforeReset = await snapshotStablePlayfield(page);
     const reset = await resetPointer(page);
     await page.mouse.click(reset.x, reset.y);
     await waitForCanvasSessionReset(page, playfieldBeforeReset);

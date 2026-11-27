@@ -155,7 +155,27 @@ export const snapshotIdleDrop = async (page: Page): Promise<Buffer> => {
   return page.screenshot({ clip });
 };
 
-/** Ждёт, пока сброс сцены даст новый кадр игрового поля (клешня/игрушки пересобраны). */
+/** Снимает игровое поле после остановки клешни, чтобы анимация инерции не имитировала Reset. */
+export const snapshotStablePlayfield = async (page: Page): Promise<Buffer> => {
+  const clip = await playFieldClip(page);
+  let previous = await page.screenshot({ clip });
+
+  await expect
+    .poll(
+      async () => {
+        const current = await page.screenshot({ clip });
+        const stable = previous.equals(current);
+        previous = current;
+        return stable;
+      },
+      { timeout: BOOT_TIMEOUT_MS, intervals: [100, 200, 500] },
+    )
+    .toBe(true);
+
+  return previous;
+};
+
+/** Ждёт возврата заранее смещённой клешни после Reset; промах по кнопке оставляет кадр прежним. */
 export const waitForCanvasSessionReset = async (
   page: Page,
   playfieldBeforeReset: Buffer,
@@ -165,9 +185,11 @@ export const waitForCanvasSessionReset = async (
   await expect
     .poll(async () => !playfieldBeforeReset.equals(await page.screenshot({ clip })), {
       timeout: BOOT_TIMEOUT_MS,
-      intervals: [100, 250, 500],
+      intervals: [50, 100, 200, 500],
     })
     .toBe(true);
+
+  await waitForPlayableSession(page);
 };
 
 export const runCycle = async (page: Page): Promise<void> => {
@@ -184,16 +206,10 @@ export const runCycle = async (page: Page): Promise<void> => {
     })
     .toBe(true);
 
-  const duringCycle = await page.screenshot({ clip });
-
   await expect
-    .poll(
-      async () => {
-        const current = await page.screenshot({ clip });
-        return !duringCycle.equals(current);
-      },
-      { timeout: CYCLE_TIMEOUT_MS },
-    )
+    .poll(async () => idleDrop.equals(await page.screenshot({ clip })), {
+      timeout: CYCLE_TIMEOUT_MS,
+    })
     .toBe(true);
 };
 
