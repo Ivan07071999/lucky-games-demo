@@ -1,7 +1,7 @@
 import { setDefaultResultOrder } from 'node:dns';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 // https://vite.dev/config/
 setDefaultResultOrder('ipv4first');
@@ -19,6 +19,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
+    exclude: [...configDefaults.exclude, 'src/games/claw-machine/e2e/**'],
     clearMocks: true,
   },
 });

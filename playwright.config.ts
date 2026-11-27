@@ -1,16 +1,23 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const baseURL = 'http://127.0.0.1:5400';
+const isCI = !!process.env.CI;
+const baseURL = 'http://localhost:5400';
 
 export default defineConfig({
-  testDir: './e2e',
+  testDir: './src/games/claw-machine/e2e',
   testMatch: '**/*.spec.ts',
+  timeout: 60_000,
   fullyParallel: true,
-  reporter: 'list',
+  forbidOnly: isCI,
+  retries: isCI ? 2 : 0,
+  // Один WebGL-контекст на процесс: параллель гоняет несколько Pixi Application и бутстрап срывается.
+  workers: 1,
+  reporter: isCI ? [['github'], ['list']] : 'list',
   use: {
     baseURL,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    launchOptions: isCI ? { args: ['--enable-unsafe-swiftshader'] } : {},
   },
   expect: {
     toHaveScreenshot: {
@@ -24,9 +31,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm run dev',
+    command: 'pnpm run dev:client',
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 30_000,
+    reuseExistingServer: !isCI,
+    timeout: 120_000,
   },
 });
