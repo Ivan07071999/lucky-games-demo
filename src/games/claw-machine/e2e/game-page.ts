@@ -1,11 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 
-import { CLAW_MACHINE_CONFIG } from '../src/games/claw-machine/src/config';
-import { projectClaw } from '../src/games/claw-machine/src/scene/clawProjection';
-import {
-  calculateMainSceneLayout,
-  MAIN_SCENE_POSITIONS,
-} from '../src/games/claw-machine/src/scene/mainSceneLayout';
+import { CLAW_MACHINE_CONFIG } from '../src/config';
+import { projectClaw } from '../src/scene/clawProjection';
+import { calculateMainSceneLayout, MAIN_SCENE_POSITIONS } from '../src/scene/mainSceneLayout';
 
 /** Размеры `public/claw-assets/background/background.png` — для расчёта cabinet scale. */
 const CLAW_BACKGROUND_ART = { width: 1672, height: 941 } as const;
@@ -59,7 +56,7 @@ async function canvasBox(page: Page): Promise<CanvasBox> {
 export async function playFieldClip(page: Page) {
   const box = await canvasBox(page);
   const { clawHome, zRange } = CLAW_MACHINE_CONFIG.gameplay;
-  const claw = projectClaw({ ...clawHome, z: zRange.max, open: true });
+  const claw = projectClaw({ ...clawHome, z: zRange.max });
   const center = cabinetPointToPage(box, claw.x, claw.y);
 
   return {

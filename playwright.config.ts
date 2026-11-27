@@ -4,7 +4,7 @@ const isCI = !!process.env.CI;
 const baseURL = 'http://localhost:5400';
 
 export default defineConfig({
-  testDir: './e2e',
+  testDir: './src/games/claw-machine/e2e',
   testMatch: '**/*.spec.ts',
   timeout: 60_000,
   fullyParallel: true,
