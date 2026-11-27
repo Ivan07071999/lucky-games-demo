@@ -4,15 +4,10 @@ import { CLAW_MACHINE_CONFIG } from '../src/config';
 import { projectClaw } from '../src/scene/clawProjection';
 import { calculateMainSceneLayout, MAIN_SCENE_POSITIONS } from '../src/scene/mainSceneLayout';
 
-/** Размеры `public/claw-assets/background/background.png` — для расчёта cabinet scale. */
 const CLAW_BACKGROUND_ART = { width: 1672, height: 941 } as const;
 
-/** Сколько ждать бутстрапа игры: на CI канвас рисует программный SwiftShader. */
 export const BOOT_TIMEOUT_MS = 30_000;
 
-/**
- * Полный цикл клешни: фазы движения и выдачи приза на CI растягиваются относительно реального времени.
- */
 export const CYCLE_TIMEOUT_MS = 45_000;
 
 const DROP_BUTTON_CLIP = { width: 52, height: 52 };
@@ -29,7 +24,6 @@ function requireCanvasBox(box: CanvasBox | null): CanvasBox {
   return box as CanvasBox;
 }
 
-/** Локальная точка внутри кабинета → координаты указателя на странице (CSS px). */
 export function cabinetPointToPage(
   box: CanvasBox,
   localX: number,
@@ -108,7 +102,6 @@ async function playfieldRespondsToArrow(page: Page): Promise<boolean> {
 
 const HUD_ENABLE_TIMEOUT_MS = 5_000;
 
-/** Пока HUD в фазе booting, клешня не принимает ввод: Arrow-проверка, затем смена Drop HUD, затем повтор. */
 export async function waitForPlayableSession(page: Page): Promise<void> {
   if (await playfieldRespondsToArrow(page)) return;
 
@@ -149,13 +142,11 @@ export const blurKeyboardFocus = async (page: Page): Promise<void> => {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 };
 
-/** Пойманный снимок кнопки Drop в покое — альфа 1 против ~0.68 во время цикла. */
 export const snapshotIdleDrop = async (page: Page): Promise<Buffer> => {
   const clip = await dropButtonClip(page);
   return page.screenshot({ clip });
 };
 
-/** Снимает игровое поле после остановки клешни, чтобы анимация инерции не имитировала Reset. */
 export const snapshotStablePlayfield = async (page: Page): Promise<Buffer> => {
   const clip = await playFieldClip(page);
   let previous = await page.screenshot({ clip });
@@ -175,7 +166,6 @@ export const snapshotStablePlayfield = async (page: Page): Promise<Buffer> => {
   return previous;
 };
 
-/** Ждёт возврата заранее смещённой клешни после Reset; промах по кнопке оставляет кадр прежним. */
 export const waitForCanvasSessionReset = async (
   page: Page,
   playfieldBeforeReset: Buffer,

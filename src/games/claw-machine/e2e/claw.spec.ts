@@ -10,26 +10,26 @@ import {
   runCycle,
 } from './game-page';
 
-test.describe('цикл клешни', () => {
+test.describe('Claw controls and cycle', () => {
   test.describe.configure({ timeout: 120_000 });
 
-  test('двигает клешню джойстиком мышью', async ({ page }) => {
+  test('moves the claw with the mouse joystick', async ({ page }) => {
     await openGame(page);
     await expectJoystickMotionChangesPlayfield(page);
   });
 
-  test('двигает клешню стрелками клавиатуры', async ({ page }) => {
+  test('moves the claw with the arrow keys', async ({ page }) => {
     await openGame(page);
     await expectKeyboardMotionChangesPlayfield(page);
   });
 
-  test('проводит клешню по циклу и возвращает игру в покой', async ({ page }) => {
+  test('completes a claw cycle and returns to idle', async ({ page }) => {
     await openGame(page);
     await runCycle(page);
     await expectKeyboardMotionChangesPlayfield(page);
   });
 
-  test('запускает цикл клавишей Enter', async ({ page }) => {
+  test('starts a claw cycle with Enter', async ({ page }) => {
     await openGame(page);
     const clip = await dropButtonClip(page);
     const idleDrop = await page.screenshot({ clip });

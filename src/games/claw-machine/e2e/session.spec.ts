@@ -10,10 +10,10 @@ import {
   waitForCanvasSessionReset,
 } from './game-page';
 
-test.describe('сессия claw-machine', () => {
+test.describe('Claw machine session', () => {
   test.describe.configure({ timeout: 120_000 });
 
-  test('перезапускает игру кнопкой Reset на канвасе', async ({ page }) => {
+  test('resets the game with the on-canvas Reset button', async ({ page }) => {
     await openGame(page);
     await runCycle(page);
     await expectKeyboardMotionChangesPlayfield(page);
@@ -25,7 +25,7 @@ test.describe('сессия claw-machine', () => {
     await runCycle(page);
   });
 
-  test('после перезагрузки страницы снова поднимает играбельную сессию', async ({ page }) => {
+  test('starts a playable session after page reload', async ({ page }) => {
     await openGame(page);
     await expectKeyboardMotionChangesPlayfield(page);
 
