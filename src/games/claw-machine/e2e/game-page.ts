@@ -95,10 +95,49 @@ export async function resetPointer(page: Page): Promise<{ x: number; y: number }
   );
 }
 
+async function playfieldRespondsToArrow(page: Page): Promise<boolean> {
+  const clip = await playFieldClip(page);
+  const before = await page.screenshot({ clip });
+  await blurKeyboardFocus(page);
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(200);
+  await page.keyboard.up('ArrowRight');
+  const after = await page.screenshot({ clip });
+  return !before.equals(after);
+}
+
+const HUD_ENABLE_TIMEOUT_MS = 5_000;
+
+/** Пока HUD в фазе booting, клешня не принимает ввод: Arrow-проверка, затем смена Drop HUD, затем повтор. */
+export async function waitForPlayableSession(page: Page): Promise<void> {
+  if (await playfieldRespondsToArrow(page)) return;
+
+  const dropClip = await dropButtonClip(page);
+  const afterLoader = await page.screenshot({ clip: dropClip });
+
+  try {
+    await expect
+      .poll(async () => !afterLoader.equals(await page.screenshot({ clip: dropClip })), {
+        timeout: HUD_ENABLE_TIMEOUT_MS,
+        intervals: [50, 100, 200],
+      })
+      .toBe(true);
+    return;
+  } catch {
+    await expect
+      .poll(async () => playfieldRespondsToArrow(page), {
+        timeout: BOOT_TIMEOUT_MS,
+        intervals: [100, 200, 500],
+      })
+      .toBe(true);
+  }
+}
+
 export async function waitBoot(page: Page): Promise<void> {
   await expect(gameCanvas(page)).toBeVisible({ timeout: BOOT_TIMEOUT_MS });
   await expect(page.getByRole('status')).toBeHidden();
   await expect(page.getByRole('alert')).toBeHidden();
+  await waitForPlayableSession(page);
 }
 
 export const openGame = async (page: Page): Promise<void> => {

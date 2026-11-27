@@ -15,13 +15,11 @@ test.describe('цикл клешни', () => {
 
   test('двигает клешню джойстиком мышью', async ({ page }) => {
     await openGame(page);
-    await page.waitForTimeout(1_000);
     await expectJoystickMotionChangesPlayfield(page);
   });
 
   test('двигает клешню стрелками клавиатуры', async ({ page }) => {
     await openGame(page);
-    await page.waitForTimeout(500);
     await expectKeyboardMotionChangesPlayfield(page);
   });
 
