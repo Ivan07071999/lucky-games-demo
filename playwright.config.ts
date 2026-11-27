@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const isCI = !!process.env.CI;
-const baseURL = 'http://127.0.0.1:5400';
+const baseURL = 'http://localhost:5400';
 
 export default defineConfig({
   testDir: './e2e',
