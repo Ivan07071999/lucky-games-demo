@@ -19,7 +19,11 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
-    exclude: [...configDefaults.exclude, 'src/games/claw-machine/e2e/**'],
+    exclude: [
+      ...configDefaults.exclude,
+      'src/games/claw-machine/e2e/**',
+      'src/games/egypt-slot/e2e/**',
+    ],
     clearMocks: true,
   },
 });
