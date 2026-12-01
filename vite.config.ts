@@ -23,6 +23,7 @@ export default defineConfig({
       ...configDefaults.exclude,
       'src/games/claw-machine/e2e/**',
       'src/games/egypt-slot/e2e/**',
+      'src/react/e2e/**',
     ],
     clearMocks: true,
   },
