@@ -22,7 +22,8 @@
     "assets:optimize": "node scripts/optimize-egypt-assets.mjs",
     "assets:font:bold": "node scripts/generate-bold-bitmap-font.mjs",
     "prepare": "husky",
-    "preview": "vite preview",
+    "preview": "concurrently --kill-others-on-fail --names client,server --prefix-colors cyan,magenta \"pnpm preview:client\" \"pnpm server:start\"",
+    "preview:client": "vite preview --port 5400 --strictPort",
     "server:dev": "pnpm --filter @lucky-games/server dev",
     "server:start": "pnpm --filter @lucky-games/server start",
     "server:check": "pnpm --filter @lucky-games/server typecheck"
