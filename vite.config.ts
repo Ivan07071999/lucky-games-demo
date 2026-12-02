@@ -3,7 +3,6 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { configDefaults, defineConfig } from 'vitest/config';
 
-// https://vite.dev/config/
 setDefaultResultOrder('ipv4first');
 
 export default defineConfig({

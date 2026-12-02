@@ -68,9 +68,7 @@ export interface WinClassification {
 }
 
 export interface ReelAnticipationHint {
-  /** Zero-based index of the reel that keeps spinning after the preceding reels stop. */
   reelIndex: number;
-  /** Additional visual spin time; the server result is already final. */
   extraSpinMs: number;
 }
 
@@ -78,7 +76,6 @@ export interface Bet {
   bet: number;
   level: number;
   totalCoins: number;
-  /** Active paylines for this round. Older stored bets omit this and use five. */
   paylineCount?: PaylineCount;
 }
 
@@ -93,11 +90,9 @@ export interface Win {
 }
 
 export interface CascadeStep {
-  /** Evaluated grid before winning symbols are removed. */
   reels: ReelGrid;
   wins: Win[];
   removedPositions: Position[];
-  /** Evaluated grid after gravity and refill. */
   after: ReelGrid;
   payoutCoins: number;
 }
@@ -112,7 +107,6 @@ export interface RoundResult {
   roundId: string;
   status: 'completed';
   mode: 'BASE_GAME' | 'FREE_SPINS';
-  /** How the paid spin was presented. Older stored rounds may omit this field. */
   spinMode?: SpinMode;
   isWin: boolean;
   netCoins: number;
@@ -121,7 +115,6 @@ export interface RoundResult {
   reels: ReelGrid;
   wins: Win[];
   totalWinCoins: number;
-  // Старые сохранённые раунды могут не содержать классификацию.
   winType?: WinType;
   winMultiplier?: number;
   features: {
@@ -174,16 +167,11 @@ export type SlotCommand =
       requestId: string;
       bet: number;
       level: number;
-      /** Number of active paylines; defaults to five for older clients. */
       paylineCount?: PaylineCount;
-      /** Demo only: server generates a round with two visible scatters before reel 3, 4 or 5. */
       anticipationDemo?: boolean;
-      /** Demo only: guarantees this paying combination on a random payline. */
       winDemo?: WinDemoSelection;
-      /** Demo only: server generates a paid round in this win category. */
       winTypeDemo?: WinDemoType;
       spinMode?: SpinMode;
-      /** Legacy pending rounds; new clients send spinMode instead. */
       cascade?: boolean;
     }
   | { type: 'FREE_SPIN'; sessionId: string; requestId: string };
@@ -229,7 +217,6 @@ export const slotCommandSchema: z.ZodType<SlotCommand> = z.discriminatedUnion('t
   z.strictObject(freeSpinCommandFields),
 ]);
 
-// Stored commands may contain fields written by an older client. Keep the known fields only.
 export const storedSlotCommandSchema: z.ZodType<SlotCommand> = z.discriminatedUnion('type', [
   z.object(spinCommandFields),
   z.object(freeSpinCommandFields),

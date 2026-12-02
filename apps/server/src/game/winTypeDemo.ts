@@ -3,7 +3,6 @@ import type { PaylineCount, ReelGrid, SymbolKey, WinDemoType } from '@lucky-game
 type RandomInt = (maxExclusive: number) => number;
 const PREMIUM_SYMBOLS = ['highAnkh', 'highEye', 'highNecklace'] as const;
 
-// Different symbols on the first three reels prevent new wins after a demo cascade refills.
 const BACKGROUND: readonly SymbolKey[] = [
   'defaultA',
   'defaultJ',
@@ -23,7 +22,6 @@ export function createWinTypeDemoRefillSymbol(random: RandomInt): (reelIndex: nu
   ];
   const previousSymbols = [...BACKGROUND];
   return (reelIndex) => {
-    // The first three reels have disjoint pools, so refill cannot form another paid line.
     const choices = refillSymbols[reelIndex].filter(
       (symbol) => symbol !== previousSymbols[reelIndex],
     );
@@ -72,11 +70,9 @@ export function generateWinTypeDemoReels(
     }
     case 'MEGA_WIN': {
       if (random(2) === 0) {
-        // Nine full Ankh lines would reach SUPER_MEGA_WIN, so use lower-paying symbols there.
         const symbols = paylineCount === 9 ? PREMIUM_SYMBOLS.slice(1) : PREMIUM_SYMBOLS;
         fillRows([0, 1, 2], 5, symbols[random(symbols.length)]);
       } else {
-        // Two separated full lines with an expanded Wild pay x72 at minimum.
         fillRows([0, 2], 5);
         const wildReels = [0, 2, 3, 4] as const;
         reels[wildReels[random(wildReels.length)]][0] = 'wild';
@@ -86,7 +82,6 @@ export function generateWinTypeDemoReels(
     case 'SUPER_MEGA_WIN': {
       const variant = random(4);
       if (variant === 3) {
-        // Three mixed full lines with an expanded Wild pay at least x102.
         const ankhRow = random(3);
         for (let reel = 0; reel < 5; reel += 1) {
           for (let row = 0; row < 3; row += 1) {
@@ -102,13 +97,11 @@ export function generateWinTypeDemoReels(
       fillRows([0, 1, 2], 5, symbol);
 
       if (variant === 2) {
-        // Five four-of-a-kind lines with an expanded Wild still pay at least x105.
         const otherSymbols = PREMIUM_SYMBOLS.filter((candidate) => candidate !== symbol);
         const otherSymbol = otherSymbols[random(otherSymbols.length)];
         reels[4] = [otherSymbol, otherSymbol, otherSymbol];
         reels[random(4)][0] = 'wild';
       } else {
-        // Five full lines with one or two Wild reels pay at least x150.
         const firstWildReel = random(5);
         reels[firstWildReel][0] = 'wild';
         if (variant === 1) {

@@ -26,7 +26,6 @@ export interface SlotMathConfig {
 }
 
 export const SLOT_MATH = {
-  // The first five lines keep their IDs; seven and nine line modes extend this prefix.
   paylines: [
     [0, 0, 0, 0, 0],
     [1, 1, 1, 1, 1],
@@ -57,7 +56,6 @@ export const SLOT_MATH = {
     highScarab: [0, 0, 0],
     wild: [0, 0, 0],
   },
-  // Веса задают относительную частоту символа в одной видимой позиции.
   symbolWeights: {
     BASE_GAME: {
       defaultA: 19,

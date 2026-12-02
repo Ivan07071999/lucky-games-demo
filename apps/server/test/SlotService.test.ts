@@ -32,7 +32,6 @@ function createService(balanceCoins = 250000, freeSpinsRemaining = 0) {
       return result;
     },
   } as unknown as Database;
-  // Постоянный defaultA даёт предсказуемый выигрыш на всех пяти линиях.
   return { service: new SlotService(database, () => 2), session };
 }
 

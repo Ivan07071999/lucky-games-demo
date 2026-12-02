@@ -10,7 +10,6 @@ import { generateReels } from './rules.js';
 
 type RandomInt = (maxExclusive: number) => number;
 
-/** Guarantees an exact-length win on a randomly selected payline; other lines remain random. */
 export function generateWinningDemoReels(
   random: RandomInt,
   { symbol, count }: WinDemoSelection,
@@ -21,7 +20,6 @@ export function generateWinningDemoReels(
   const blocker: SymbolKey = symbol === 'defaultA' ? 'defaultJ' : 'defaultA';
   const touchedReels = count < reels.length ? count + 1 : count;
 
-  // A Wild elsewhere on one of these reels would expand and replace the selected line.
   for (let reel = 0; reel < touchedReels; reel += 1) {
     for (let row = 0; row < reels[reel].length; row += 1) {
       if (reels[reel][row] === 'wild') reels[reel][row] = blocker;
